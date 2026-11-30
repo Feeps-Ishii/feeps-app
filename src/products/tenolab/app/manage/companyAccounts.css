@@ -11,7 +11,11 @@
 .tl-course .cac-tbl .mono { font-family: var(--mono); font-size: 12.5px; }
 .tl-course .cac-act { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .tl-course .cac-del { color: #B4483D; }
-.tl-course .cac-sub td { background: #F6FAF5; }
+/* 企業と契約の一覧の削除（Companies.jsx、2026-11-30） */
+.tl-course .co-del { color: #B4483D; padding: 4px 12px; font-size: 12.5px; }
+.tl-course .co-del-dlg { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(16, 36, 26, .38); }
+.tl-course .co-del-dlg > .card { width: min(440px, 100%); display: grid; gap: 12px; }
+.tl-course .co-del-dlg h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere; }.tl-course .cac-sub td { background: #F6FAF5; }
 .tl-course .cac-pw, .tl-course .cac-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13.5px; }
 .tl-course .cac-confirm .sp { flex: 1; }
 .tl-course .cac-pw code { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: .06em; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; }

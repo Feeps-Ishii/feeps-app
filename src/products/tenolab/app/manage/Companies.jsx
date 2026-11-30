@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { apiPost } from "../../../../api.js";
+import { apiDelete, apiPost } from "../../../../api.js";
 import { admin } from "../data.js";
 import MaterialScope from "./MaterialScope.jsx";
 import CompanyAccounts from "./CompanyAccounts.jsx";
@@ -43,10 +43,10 @@ function EndSoon({ end }) {
   return null;
 }
 
-export function CompanyTable({ list, rate, go, compact }) {
+export function CompanyTable({ list, rate, go, compact, onDelete }) {
   return (
     <div className="tblwrap"><table className="mtbl" style={{ minWidth: compact ? 520 : 760 }}>
-      <thead><tr><th>企業</th>{!compact && <th>Eラーニング</th>}<th>プラン</th><th className="rt">受講</th><th className="rt">契約金額/月</th><th className="rt">AI</th><th className="rt">AWS</th>{!compact && <th>期間</th>}</tr></thead>
+      <thead><tr><th>企業</th>{!compact && <th>Eラーニング</th>}<th>プラン</th><th className="rt">受講</th><th className="rt">契約金額/月</th><th className="rt">AI</th><th className="rt">AWS</th>{!compact && <th>期間</th>}{onDelete && <th aria-label="削除" />}</tr></thead>
       <tbody>
         {list.map(c => (
           <tr key={c.companyId} className={`${c.elearning ? "" : "off"} ${c.lms ? "lmsrow" : ""}`} onClick={() => go(`#/manage/companies/${encodeURIComponent(c.companyId)}`)} tabIndex={0} onKeyDown={e => { if (e.key === "Enter") go(`#/manage/companies/${encodeURIComponent(c.companyId)}`); }}>
@@ -58,6 +58,7 @@ export function CompanyTable({ list, rate, go, compact }) {
             <td className="rt num">{c.elearning ? yen(usdToYen(c.usage.aiUsd, rate)) : "—"}</td>
             <td className="rt num">{c.elearning && c.learningPlan === "premium" ? yen(usdToYen(c.usage.awsUsd, rate)) : "—"}</td>
             {!compact && <td className="num" style={{ whiteSpace: "nowrap" }}>{c.elearning && (c.contract.startDate || c.contract.endDate) ? <>{`${(c.contract.startDate || "?").replaceAll("-", "/")}〜${(c.contract.endDate || "").replaceAll("-", "/")}`}<EndSoon end={c.contract.endDate} /></> : "—"}</td>}
+            {onDelete && <td className="rt"><button type="button" className="btn ghost co-del" aria-label={`${c.name}を削除`} onClick={e => { e.stopPropagation(); onDelete(c); }} onKeyDown={e => e.stopPropagation()}>削除</button></td>}
           </tr>
         ))}
       </tbody>
@@ -69,6 +70,17 @@ export default function Companies({ go, companyId, tab = "", topics }) {
   const ov = useOverview();
   const [filter, setFilter] = useState("all");
   const [adding, setAdding] = useState(false);
+  // 企業の削除（2026-11-30）：確かめてから。所属するユーザーがいる企業は API が断る
+  const [del, setDel] = useState(null); // { c, busy, err }
+  async function doDelete() {
+    if (!del || del.busy) return;
+    setDel(x => ({ ...x, busy: true, err: "" }));
+    try {
+      await apiDelete(`/companies/${encodeURIComponent(del.c.companyId)}`);
+      await ov.reload();
+      setDel(null);
+    } catch (e) { setDel(x => ({ ...x, busy: false, err: e?.errorMessage || e?.message || "削除できませんでした。" })); }
+  }
   if (ov.state === "loading" && !ov.data) return <><Title eyebrow="COMPANIES" title="企業と契約" /><p className="muted">読み込んでいます…</p></>;
   if (ov.state === "error") return <><Title eyebrow="COMPANIES" title="企業と契約" /><div className="card flat" style={{ padding: 16 }} role="alert">読み込めませんでした。 <button type="button" className="btn ghost" onClick={ov.reload}>もう一度</button></div></>;
   const d = ov.data;
@@ -88,9 +100,22 @@ export default function Companies({ go, companyId, tab = "", topics }) {
       <div className="tabs-h" role="tablist" style={{ marginBottom: 14 }}>
         {FILTERS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
       </div>
+      {del && (
+        <div className="co-del-dlg" role="dialog" aria-modal="true" aria-labelledby="co-del-t" onClick={() => !del.busy && setDel(null)}>
+          <div className="card msec" onClick={e => e.stopPropagation()}>
+            <h2 id="co-del-t">「{del.c.name}」を削除しますか？</h2>
+            <p className="muted" style={{ margin: 0, fontSize: 13 }}>元に戻せません</p>
+            {del.err && <div className="verdict ng" role="alert">{del.err}{/所属/.test(del.err) && <> <button type="button" className="btn ghost" onClick={() => { setDel(null); go(`#/manage/companies/${encodeURIComponent(del.c.companyId)}/accounts`); }}>アカウントを見る</button></>}</div>}
+            <div className="row" style={{ gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="btn ghost" autoFocus onClick={() => setDel(null)} disabled={del.busy}>やめる</button>
+              <button type="button" className="btn danger" onClick={doDelete} disabled={del.busy}>{del.busy ? "削除しています…" : "削除する"}</button>
+            </div>
+          </div>
+        </div>
+      )}
       {filter === "inq" ? <Inquiries /> : (
         <section className="card flat" style={{ padding: "4px 8px" }}>
-          {list.length ? <CompanyTable list={list} rate={d.rate} go={go} /> : <p className="muted" style={{ padding: 12 }}>ありません。</p>}
+          {list.length ? <CompanyTable list={list} rate={d.rate} go={go} onDelete={c => setDel({ c, busy: false, err: "" })} /> : <p className="muted" style={{ padding: 12 }}>ありません。</p>}
         </section>
       )}
     </>

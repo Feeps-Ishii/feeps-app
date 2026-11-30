@@ -11,7 +11,7 @@ import "./accountIssue.css";
    ログインIDは {頭}-001@{ドメイン}（メールは届かない）。本人は初回ログインでパスワード、次に名前とメールアドレスを登録する。
    2026-11-30：AI を使わず「自分で入力する」、ドメイン（初期値 leafit.co.jp）とログインIDを一覧で直せる。
    仮パスワードはこの画面にしか出ない（保存しない）。企業の登録・受講枠の追加は「発行する」を押したときに行う */
-const LOGIN_URL = "https://learn.devhub-lms.com/";
+const LOGIN_URL = "https://learn.devhub-lms.com/#/login";
 // ログインID（メールアドレスの形）のドメイン。メールは送らない（2026-11-30、変えられる）
 const DEFAULT_DOMAIN = "leafit.co.jp";
 const cleanDomain = s => { const d = String(s || "").trim().toLowerCase().replace(/^@+/, ""); return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) ? d : ""; };
@@ -40,17 +40,21 @@ async function downloadExcel({ company, start, end, rows }) {
     ["はじめてのログインのしかた"],
     ["1. ログインの画面で、下の「ログインID」と「仮パスワード」を入れます。"],
     ["2. 新しいパスワードを決めます（8文字以上・英大文字・英小文字・数字・記号を含む）。"],
-    ["3. お名前とメールアドレスを登録します。メールに届く確認コードを入れると完了です。"],
+    ["3. お名前とメールアドレスを入れて「はじめる」を押します（メールアドレスの確認は、あとで右上のメニューからできます）。"],
     ["4. 次からは、登録したメールアドレスと新しいパスワードでログインします。"],
     ["※ 仮パスワードは発行から30日で使えなくなります。この表は大切に保管し、お渡し後は削除してください。"],
     [],
-    ["No", "お名前（仮）", "ログインID", "仮パスワード", "プラン", "お渡し先（ご記入ください）"],
-    ...rows.map((r, i) => [i + 1, r.name, r.loginId, r.password, PLAN_NAME[r.seatPlan] || "", ""]),
+    ["No", "お名前（仮）", "ログインID", "仮パスワード", "プラン"],
+    ...rows.map((r, i) => [i + 1, r.name, r.loginId, r.password, PLAN_NAME[r.seatPlan] || ""]),
   ];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws["!cols"] = [{ wch: 14 }, { wch: 16 }, { wch: 38 }, { wch: 18 }, { wch: 14 }, { wch: 26 }];
+  ws["!cols"] = [{ wch: 14 }, { wch: 16 }, { wch: 38 }, { wch: 18 }, { wch: 14 }];
   const head = aoa.findIndex(r => r[0] === "はじめてのログインのしかた");
-  ws["!merges"] = [0, head, head + 1, head + 2, head + 3, head + 4, head + 5].map(r => ({ s: { r, c: 0 }, e: { r, c: 5 } }));
+  ws["!merges"] = [0, head, head + 1, head + 2, head + 3, head + 4, head + 5].map(r => ({ s: { r, c: 0 }, e: { r, c: 4 } }));
+  // ログインの画面は押して開けるように
+  const urlRow = aoa.findIndex(r => r[0] === "ログインの画面");
+  const urlCell = ws[XLSX.utils.encode_cell({ r: urlRow, c: 1 })];
+  if (urlCell) urlCell.l = { Target: LOGIN_URL };
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "アカウント");
   XLSX.writeFile(wb, `リーフィット アカウント_${company}_${todayYmd().replace(/-/g, "")}.xlsx`);
