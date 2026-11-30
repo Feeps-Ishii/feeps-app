@@ -20,6 +20,7 @@ import ClientPages, { CLIENT_NAV, clientSection } from "./app/company/CompanyPag
 import StudioPage from "./app/studio/StudioPage.jsx";
 import AccountPlan from "./app/AccountPlan.jsx";
 import RecordPage from "./app/RecordPage.jsx";
+import ProfilePage from "./app/profile/ProfilePage.jsx";
 import { LoadError, Loading, setViewerRole, INDIVIDUAL_OPEN } from "./app/ui.jsx";
 import { softTopic, submitInquiry, useCases, useDrills, useLabProgress, useMe, useTopics, useNotices, markNoticeRead } from "./app/data.js";
 import { NoticeDrawer } from "./app/notices/Notices.jsx";
@@ -51,6 +52,7 @@ function parseHash() {
   if (p[0] === "home") return { page: "home" };
   if (p[0] === "account") return { page: "account" };
   if (p[0] === "record") return { page: "record" };
+  if (p[0] === "profile") return { page: "profile" };
   if (p[0] === "topics" && p[1]) return { page: "topic", id: p[1] };
   if (p[0] === "courses" && !p[1]) return { page: "list", kind: "courses" };
   if (p[0] === "courses" && p[2] === "lessons" && p[3]) return { page: "lesson", id: p[1], lessonId: p[3], slideId: p[4] || null };
@@ -331,7 +333,7 @@ function App({ route, auth, onLogout }) {
   const navList = (hasAws && !featOff.aws ? AWS_NAV : LEARNER_NAV).filter(([k]) => !featOff[k]);
   const pageKind = route.page === "list" ? route.kind : SECTION[route.page];
   let page;
-  if (gate && !gate.view && !["account", "record"].includes(route.page)) page = <GateClosed gate={gate} />;
+  if (gate && !gate.view && !["account", "record", "profile"].includes(route.page)) page = <GateClosed gate={gate} />;
   else if (pageKind && featOff[pageKind]) page = <p className="muted" style={{ paddingTop: 24 }}>この機能は、お勤め先の契約では使えません。</p>;
   else if (route.page === "company") page = <p className="muted" style={{ paddingTop: 24 }}>この画面は企業担当者だけが使えます。</p>;
   else if (route.page === "manage") page = <p className="muted" style={{ paddingTop: 24 }}>この画面は管理者だけが使えます。</p>;
@@ -354,6 +356,7 @@ function App({ route, auth, onLogout }) {
   else if (route.page === "aws") page = drillsQ.state === "error" ? <LoadError onRetry={drillsQ.reload} /> : drillsQ.state === "loading" && !drillsQ.data ? <Loading /> : <AwsLabs ctx={ctx} />;
   else if (route.page === "case") page = <CasePage ctx={ctx} id={route.id} />;
   else if (route.page === "record") page = <RecordPage ctx={ctx} name={auth.name} email={auth.email} />;
+  else if (route.page === "profile") page = <ProfilePage ctx={ctx} auth={auth} />;
   else if (route.page === "account") page = INDIVIDUAL_OPEN && auth.role === "individual" ? <AccountPlan />
     : <p className="muted" style={{ paddingTop: 24 }}>契約は、お勤め先の研修のご担当者が管理しています。</p>;
 

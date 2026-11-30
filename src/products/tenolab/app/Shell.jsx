@@ -85,7 +85,9 @@ export default function Shell({ section, name, email, role, switchLink, onLogout
               </button>
               <div className="um-menu" role="menu" hidden={!open}>
                 <div className="um-head"><b>{name}</b>{email && <small>{email}{!emailVerified && <span className="um-unv">未確認</span>}</small>}</div>
-                {!emailVerified && email && onEmailVerified && (verify.step === "code"
+                {/* 受講生の画面は、名前・メール・パスワードをプロフィールにまとめる（2026-11-30） */}
+                {variant === "learner" && <a role="menuitem" className="um-item" href="#/profile" onClick={() => setOpen(false)}>プロフィール{!emailVerified && <span className="um-dot" aria-label="メールアドレスが未確認です" />}</a>}
+                {variant !== "learner" && !emailVerified && email && onEmailVerified && (verify.step === "code"
                   ? <form onSubmit={confirmVerify} className="um-verify">
                       <label className="um-verify-l" htmlFor="um-code">{email} に届いたコード</label>
                       <input id="um-code" inputMode="numeric" autoComplete="one-time-code" autoFocus placeholder="123456" value={verify.code} onChange={e => setVerify(v => ({ ...v, code: e.target.value.replace(/\D/g, "").slice(0, 6), err: "" }))} />
@@ -96,7 +98,7 @@ export default function Shell({ section, name, email, role, switchLink, onLogout
                       <button type="button" role="menuitem" className="um-item" disabled={verify.busy} onClick={sendVerifyCode}>{verify.busy ? "送っています…" : "メールアドレスを確認する"}</button>
                       {verify.err && <span className="um-verify-err" role="alert" style={{ padding: "0 12px 8px" }}>{verify.err}</span>}
                     </>)}
-                {onRename && (renaming
+                {variant !== "learner" && onRename && (renaming
                   ? <form onSubmit={saveName} style={{ display: "grid", gap: 6, padding: "8px 12px" }}><input id="um-rename" aria-label="新しい名前" value={newName} autoFocus onChange={e => setNewName(e.target.value.slice(0, 40))} /><span style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}><button type="button" className="btn ghost" onClick={() => setRenaming(false)}>やめる</button><button type="submit" className="btn" disabled={renameBusy || !newName.trim()}>{renameBusy ? "保存しています…" : "保存"}</button></span></form>
                   : <button type="button" role="menuitem" className="um-item" onClick={() => { setNewName(name || ""); setRenaming(true); }}>名前を変える</button>)}
                 {variant === "learner" && <a role="menuitem" className="um-item" href="#/record" onClick={() => setOpen(false)}>学習の記録</a>}
