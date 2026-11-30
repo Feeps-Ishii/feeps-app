@@ -122,13 +122,15 @@ export const SoundIcon = () => <Ico d={<><path d="M4 9h4l5-4v14l-5-4H4z" fill="c
 const PlayIcon = () => <Ico d={<path d="M7 5l12 7-12 7z" fill="currentColor" />} />;
 const PauseIcon = () => <Ico d={<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor" />} />;
 
-/* 説明文：文ごとに押せる。読んでいる文に線。右上に「聞く／止める」 */
+/* 説明文：読んでいる文に線。読み上げ中だけ、文を押すとそこから（止まっているときに押しても読まない。
+   文字を選んでコピーしようとしたときに読み出すと驚くため。選んでいる最中も反応しない。2026-11-30）。右上に「聞く／止める」 */
 export function ReadCaption({ reader }) {
+  const jump = k => { if (!reader.on) return; if (String(window.getSelection?.() || "").trim()) return; reader.playAt(k); };
   return (
-    <div className="lsn-cap rd-cap">
+    <div className={`lsn-cap rd-cap ${reader.on ? "live" : ""}`}>
       {reader.sentences.map((s, k) => (
-        <span key={k} className={`rd-s ${reader.idx === k ? "on" : ""}`} role="button" tabIndex={0} onClick={() => reader.playAt(k)}
-          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); reader.playAt(k); } }}>{s}</span>
+        <span key={k} className={`rd-s ${reader.idx === k ? "on" : ""}`} onClick={() => jump(k)}
+          {...(reader.on ? { role: "button", tabIndex: 0, onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(k); } } } : {})}>{s}</span>
       ))}
       <button type="button" className="rd-capbtn" aria-pressed={reader.on} onClick={reader.toggle}>{reader.on ? <PauseIcon /> : <SoundIcon />}{reader.on ? "止める" : "聞く"}</button>
     </div>

@@ -1,7 +1,9 @@
 /* レッスンの読み上げ（LessonReader.jsx、2026-11-30、モック leafit-lesson-read.html） */
 .tl-course .rd-cap { position: relative; padding-right: 110px; }
-.tl-course .rd-cap .rd-s { cursor: pointer; border-radius: 3px; transition: background .15s; }
-.tl-course .rd-cap .rd-s:hover { background: #EEF5EE; }
+.tl-course .rd-cap .rd-s { border-radius: 3px; transition: background .15s; }
+/* 押して飛べるのは読み上げ中だけ */
+.tl-course .rd-cap.live .rd-s { cursor: pointer; }
+.tl-course .rd-cap.live .rd-s:hover { background: #EEF5EE; }
 .tl-course .rd-cap .rd-s.on { background: linear-gradient(transparent 40%, rgba(201, 238, 91, .8) 40%); }
 .tl-course .rd-capbtn { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #CFDCCD; background: #fff; border-radius: 999px; padding: 4px 12px 4px 8px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .tl-course .rd-capbtn svg { width: 14px; height: 14px; color: #2E9A5E; }
