@@ -105,7 +105,8 @@ export default function TenolabApp() {
       let idPayload = {};
       try { idPayload = (await fetchAuthSession())?.tokens?.idToken?.payload || {}; } catch (e) { console.warn("tenolab session load failed", e); }
       // Google で入ったときは signInDetails が無いので、IDトークンのメールを使う（2026-10-17）
-      const email = u?.signInDetails?.loginId || String(idPayload.email || "");
+      // プロフィールでメールアドレスを変えたら、ログインしたときの入力ではなく今のトークンのメールを出す（2026-11-30）
+      const email = String(idPayload.email || "") || u?.signInDetails?.loginId || "";
       let name = email.split("@")[0] || "";
       let placeholder = false, nameEditable = false;
       try {
