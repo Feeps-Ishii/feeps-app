@@ -339,7 +339,9 @@ export function webTokenBefore(mode, value, pos) {
 }
 
 export function webCompletionsFor(mode, word, level = 1) {
-  const pool = (mode === "css" ? CSS_COMPLETIONS : HTML_COMPLETIONS).filter(c => (c.level || 1) <= level);
+  // CSS は基本のプロパティ（level 4 まで）をいつも出す。レベル 1 の課題で CSS の候補が 1 つも出なかったため（2026-11-30）
+  const lv = mode === "css" ? Math.max(level, 4) : level;
+  const pool = (mode === "css" ? CSS_COMPLETIONS : HTML_COMPLETIONS).filter(c => (c.level || 1) <= lv);
   const q = String(word || "").toLowerCase();
   if (!q) return pool.slice(0, 12);
   return pool.filter(c => c.label.toLowerCase().startsWith(q)).slice(0, 12);

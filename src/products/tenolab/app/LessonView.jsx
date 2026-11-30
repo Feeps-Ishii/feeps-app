@@ -329,7 +329,7 @@ function LessonChat({ course, lesson, slide, index, onClose, exCtx, sees, askRef
       <div className="log" ref={logRef} aria-live="polite">
         {msgs.map((m, k) => (
           <div key={k} className={`msg ${m.who === "me" ? "me" : ""}`}>
-            {m.who === "me" ? <div className="b">{m.text}</div> : <><div className="who"><LeafAvatar /></div><div className="b">{m.text}</div></>}
+            {m.who === "me" ? <div className="b">{m.text}</div> : <><div className="who"><LeafAvatar /></div><div className="b">{/* `コード` はコードの見た目に（演習の AI と同じ。2026-11-30） */}{String(m.text).split(/(`[^`\n]+`)/).map((t, j) => (/^`[^`\n]+`$/.test(t) ? <code key={j}>{t.slice(1, -1)}</code> : <React.Fragment key={j}>{t}</React.Fragment>))}</div></>}
           </div>
         ))}
         {busy && <div className="msg"><div className="who"><LeafAvatar /></div><div className="b typing"><i /><i /><i /></div></div>}

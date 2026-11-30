@@ -118,3 +118,5 @@
 :root .tl-course .ccard.locked { cursor: pointer; text-align: left; }
 :root .tl-course .card.case.locked { cursor: pointer; }
 :root .tl-course .dl-thead .prog .lockchip { justify-self: end; }
+/* レッスンの AI に聞く：`コード` の見た目（2026-11-30） */
+:root .tl-course .lsn-chat .msg .b code { font-family: var(--mono); font-size: .88em; background: #E6EEE4; color: #1F4D35; border-radius: 4px; padding: 0 5px; word-break: break-all; }
