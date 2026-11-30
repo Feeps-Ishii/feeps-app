@@ -1,0 +1,35 @@
+/* レッスンの読み上げ（LessonReader.jsx、2026-11-30、モック leafit-lesson-read.html） */
+.tl-course .rd-cap { position: relative; padding-right: 110px; }
+.tl-course .rd-cap .rd-s { cursor: pointer; border-radius: 3px; transition: background .15s; }
+.tl-course .rd-cap .rd-s:hover { background: #EEF5EE; }
+.tl-course .rd-cap .rd-s.on { background: linear-gradient(transparent 40%, rgba(201, 238, 91, .8) 40%); }
+.tl-course .rd-capbtn { position: absolute; top: 10px; right: 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #CFDCCD; background: #fff; border-radius: 999px; padding: 4px 12px 4px 8px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.tl-course .rd-capbtn svg { width: 14px; height: 14px; color: #2E9A5E; }
+.tl-course .rd-capbtn[aria-pressed="true"] { background: #0F2E22; color: #fff; border-color: #0F2E22; }
+.tl-course .rd-capbtn[aria-pressed="true"] svg { color: #C9EE5B; }
+.tl-course .lsn-dock button.listen { color: #C9EE5B; }
+.tl-course .lsn-dock button.listen[aria-pressed="true"] { background: #C9EE5B; color: #0F2E22; }
+.tl-course .lsn-dock button.listen svg { width: 15px; height: 15px; }
+.tl-course .rd-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 41; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 7px 10px 7px 7px; box-shadow: 0 12px 30px rgba(15, 46, 34, .16); max-width: calc(100% - 24px); }
+.tl-course .rd-pp { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #0F2E22; color: #C9EE5B; display: grid; place-items: center; cursor: pointer; flex: none; }
+.tl-course .rd-pp svg { width: 15px; height: 15px; }
+.tl-course .rd-prog { display: grid; gap: 4px; min-width: 140px; }
+.tl-course .rd-prog small { font-size: 12px; color: var(--muted); }
+.tl-course .rd-prog small b { color: var(--ink); font-family: var(--mono); }
+.tl-course .rd-dots { display: flex; gap: 4px; }
+.tl-course .rd-dots i { height: 5px; width: 22px; border-radius: 9px; background: #E3ECE2; }
+.tl-course .rd-dots i.done { background: #8FD3A8; }
+.tl-course .rd-dots i.on { background: #2E9A5E; }
+.tl-course .rd-sep { width: 1px; height: 26px; background: var(--line); }
+.tl-course .rd-lbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink2); }
+.tl-course .rd-seg { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.tl-course .rd-seg button { border: 0; background: #fff; padding: 3px 9px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; color: var(--ink2); }
+.tl-course .rd-seg button[aria-pressed="true"] { background: #0F2E22; color: #fff; }
+.tl-course .rd-sw { position: relative; width: 34px; height: 19px; border-radius: 999px; background: #D7E2D6; border: 0; cursor: pointer; padding: 0; }
+.tl-course .rd-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.tl-course .rd-sw[aria-checked="true"] { background: #2E9A5E; }
+.tl-course .rd-sw[aria-checked="true"]::after { transform: translateX(15px); }
+.tl-course .rd-x { border: 0; background: none; color: var(--muted); font-size: 18px; cursor: pointer; padding: 2px 6px; }
+.tl-course .rd-note { font-size: 12px; font-weight: 700; color: #8A5A00; background: #FFF4D6; border-radius: 999px; padding: 4px 10px; }
+@media (max-width: 760px) { .tl-course .rd-bar { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } .tl-course .rd-sep { display: none; } .tl-course .rd-cap { padding-right: 18px; padding-top: 44px; } }
+@media (prefers-reduced-motion: reduce) { .tl-course .rd-cap .rd-s, .tl-course .rd-sw::after { transition: none; } }

@@ -7,6 +7,7 @@ import Tour, { tourEnvOf, tourSeen } from "./exercise/Tour.jsx";
 import { AiLeft } from "./DrillPage.jsx";
 import { LeafAvatar } from "./brand.jsx";
 import { softColor } from "./data.js";
+import { ReadCaption, ReaderBar, SoundIcon, useLessonReader } from "./reader/LessonReader.jsx";
 
 /* レッスン画面（モック tenolab-lesson.html、2026-10-08）
    パワポ＋PDFから作ったコースを、資料のページそのままで見せる。足したスライド（表紙・中扉・自動のまとめ）は出さない。
@@ -16,6 +17,8 @@ import { softColor } from "./data.js";
    下に、ついてくる操作の帯（前へ・ページ数・次へ・AIに聞く・集中）。← → でもページを動かせる。
    進み具合は今までどおり lrn.touchLesson（最後に開いた）と lrn.completeLesson（最後のページで「次のレッスン」）。 */
 const HIDE_KINDS = new Set(["summary", "_cover", "_divider"]);
+// 読み上げを止めるページ（演習・クイズ。2026-11-30）
+const READ_STOP_KINDS = new Set(["_practice", "quiz", "terminal", "selection_task", "ordering_puzzle", "fill_blank", "interactive_form", "aws_lab"]);
 const isExercise = s => s && !["image", "concept", "video", "pdf", "figure", "table", "compare", "chapter", "agenda", "hook", "steps", "columns", "work", "_title", "_practice"].includes(s.kind);
 
 /* 演習に入る前の切れ目のスライド（2026-10-15、モック devhub-lesson-drill-link.html の ① A案）。
@@ -212,6 +215,13 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
     if (i > 0) { setI(i - 1); return; }
     if (li > 0) toLesson(li - 1, true);
   }, [i, li, toLesson]);
+  // 読み上げ（2026-11-30）：説明文をかずはで読む。自動で次へは、次のページがあるときだけ進む（演習のページでは止まる）
+  const readText = decode(slide?.caption || slide?.content?.caption || "");
+  const reader = useLessonReader({
+    text: readText, slideKey: `${lesson.id}/${slide?.id || ""}`,
+    readable: !!slide && !BENCH_KINDS.has(slide.kind) && !READ_STOP_KINDS.has(slide.kind),
+    onAdvance: () => { if (i < total - 1) { setI(i + 1); return true; } return false; },
+  });
   useEffect(() => {
     const onKey = e => {
       if (e.target.closest?.("textarea,input,select,[contenteditable='true'],.cm-editor")) return;
@@ -264,7 +274,7 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
         ) : (
           <section className="lsn-stage" ref={stageRef}>
             <div className="lsn-fwrap"><Page key={slide.id} lrn={lrn} slide={slide} course={course} lesson={lesson} index={i} total={total} lastRatio={lastRatio} onRatio={setLastRatio} /></div>
-            {caption && <div className="lsn-cap">{caption}</div>}
+            {caption && <ReadCaption reader={reader} />}
           </section>
         )}
         {chatOpen && <LessonChat course={course} lesson={lesson} slide={slide.chatSlide ? { ...slide.chatSlide, title: slide.navLabel } : slide} index={i} onClose={() => setChatOpen(false)} exCtx={bench ? exCtx : null} sees={bench ? exSees : ""} askRef={chatAsk} ai={ctx.ai} onSpent={ctx.spendAi} />}
@@ -276,9 +286,11 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
         {last && drillCount > 0 && <button type="button" className="to-drills" onClick={() => { lrn.completeLesson?.(course.id, lesson.id); ctx.openLessonDrills?.(course, lesson, li < lessons.length - 1 ? lessons[li + 1] : null); }}>✎ <span className="lbl">演習へ</span><em>{allCleared ? "✓" : `${drillCount}問`}</em></button>}
         <button type="button" className="next" onClick={next}><span className="lbl">{last ? (li < lessons.length - 1 ? "次のレッスン" : "コースへ戻る") : "次へ"}</span> ▶</button>
         <span className="sep" />
+        <button type="button" className="listen" aria-pressed={reader.on} onClick={reader.toggle}><SoundIcon /> <span className="lbl">聞く</span></button>
         <button type="button" aria-pressed={chatOpen} onClick={() => { setChatOpen(v => !v); setFocus(false); }}>AI <span className="lbl">に聞く</span></button>
         <button type="button" aria-pressed={focus} onClick={() => { setFocus(v => !v); if (!focus) setChatOpen(false); }}>⤢ <span className="lbl">集中</span></button>
       </div>
+      <ReaderBar reader={reader} />
       {tour && <Tour key={`${slide.id}-${tour}`} env={tour} root={stageRef.current} onClose={() => setTour("")} />}
     </div>
   );
