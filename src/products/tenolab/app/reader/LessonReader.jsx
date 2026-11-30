@@ -49,6 +49,7 @@ export function useLessonReader({ text, slideKey, readable, onAdvance }) {
   const [auto, setAutoState] = useState(() => load("leafit.reader.auto", true));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [folded, setFolded] = useState(false); // 読み上げのバーだけたたむ（読み上げは続ける。2026-11-30）
   const audio = useRef(null), token = useRef(0), st = useRef({});
   const sentences = useMemo(() => splitSentences(text), [text]);
   st.current = { text, sentences, readable, onAdvance, auto, rate, slideKey };
@@ -109,10 +110,11 @@ export function useLessonReader({ text, slideKey, readable, onAdvance }) {
   const setRate = r => { setRateState(r); save("leafit.reader.rate", r); if (audio.current) audio.current.playbackRate = r; };
   const setAuto = v => { setAutoState(v); save("leafit.reader.auto", v); };
   return {
-    on, shown, idx, rate, auto, note, busy, sentences,
+    on, shown, idx, rate, auto, note, busy, sentences, folded,
     toggle: () => (on ? stop("") : play(Math.max(0, idx))),
     playAt: k => play(k),
-    close: () => { stop(""); setShown(false); setIdx(-1); },
+    close: () => { stop(""); setShown(false); setFolded(false); setIdx(-1); },
+    fold: () => setFolded(true), unfold: () => setFolded(false),
     setRate, setAuto,
   };
 }
@@ -126,8 +128,21 @@ const PauseIcon = () => <Ico d={<path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="curre
    文字を選んでコピーしようとしたときに読み出すと驚くため。選んでいる最中も反応しない。2026-11-30）。右上に「聞く／止める」 */
 export function ReadCaption({ reader }) {
   const jump = k => { if (!reader.on) return; if (String(window.getSelection?.() || "").trim()) return; reader.playAt(k); };
+  // 読んでいる文が見えるように：説明の枠の中で寄せ、画面の下（バーとドックの裏）に来たら、その上まで画面を送る
+  const box = useRef(null);
+  useEffect(() => {
+    if (!reader.on || reader.idx < 0 || !box.current) return;
+    const el = box.current.querySelectorAll(".rd-s")[reader.idx];
+    if (!el) return;
+    const cap = box.current, er = el.getBoundingClientRect(), cr = cap.getBoundingClientRect();
+    if (cap.scrollHeight > cap.clientHeight + 2 && (er.bottom > cr.bottom || er.top < cr.top)) cap.scrollTop += er.top - cr.top - 12;
+    if (window.innerWidth > 820) return; // PC は画面の高さが決まっている（説明の枠の中だけ送る）
+    const reserve = reader.folded ? 100 : 130; // スマホのドック＋バーの高さ
+    const r2 = el.getBoundingClientRect();
+    if (r2.bottom > window.innerHeight - reserve) window.scrollBy({ top: r2.bottom - (window.innerHeight - reserve) + 16, behavior: "smooth" });
+  }, [reader.idx, reader.on]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={`lsn-cap rd-cap ${reader.on ? "live" : ""}`}>
+    <div ref={box} className={`lsn-cap rd-cap ${reader.on ? "live" : ""}`}>
       {reader.sentences.map((s, k) => (
         <span key={k} className={`rd-s ${reader.idx === k ? "on" : ""}`} onClick={() => jump(k)}
           {...(reader.on ? { role: "button", tabIndex: 0, onKeyDown: e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); jump(k); } } } : {})}>{s}</span>
@@ -137,22 +152,42 @@ export function ReadCaption({ reader }) {
   );
 }
 
-/* ドックの上のバー：一時停止・何文目か・速さ・自動で次へ・閉じる（声は選ばない） */
+const DownIcon = () => <Ico d={<path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />} />;
+const UpIcon = () => <Ico d={<path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />} />;
+const AutoIcon = () => <Ico d={<><path d="M5 12h11M12 7l5 5-5 5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /><path d="M20 5v14" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /></>} />;
+const rateLabel = r => (r === 1 ? "1.0" : String(r));
+
+/* ドックの上のバー：一時停止・何文目か・速さ・自動で次へ・たたむ・閉じる（声は選ばない）。
+   スマホ（820px 以下、モック leafit-read-mobile.html の案A）は 1 行：速さは押すたびに切り替え、自動は小さなボタン、閉じるは無し。
+   たたむと読み上げのバーだけ隠し、ドックの上に小さなつまみを残す（押すと戻る） */
 export function ReaderBar({ reader }) {
   if (!reader.shown) return null;
   const n = reader.sentences.length;
+  const where = reader.busy ? "用意しています…" : n ? <>読んでいます <b>{Math.max(1, reader.idx + 1)} / {n}</b> 文</> : "説明がありません";
+  if (reader.folded) {
+    return (
+      <button type="button" className="rd-tab" aria-label="読み上げのバーを出す" onClick={reader.unfold}>
+        <span className={`rd-eq ${reader.on ? "on" : ""}`} aria-hidden="true"><i /><i /><i /></span>
+        <span>{reader.on ? <>読んでいます <b>{Math.max(1, reader.idx + 1)}/{n}</b></> : "止めています"}</span><UpIcon />
+      </button>
+    );
+  }
+  const nextRate = RATES[(RATES.indexOf(reader.rate) + 1) % RATES.length] ?? 1;
   return (
     <div className="rd-bar" role="region" aria-label="読み上げ">
       <button type="button" className="rd-pp" aria-label={reader.on ? "一時停止" : "読む"} onClick={reader.toggle}>{reader.on ? <PauseIcon /> : <PlayIcon />}</button>
       <span className="rd-prog">
-        <small>{reader.busy ? "用意しています…" : n ? <>読んでいます <b>{Math.max(1, reader.idx + 1)} / {n}</b> 文</> : "説明がありません"}</small>
+        <small>{where}</small>
         <span className="rd-dots" aria-hidden="true">{Array.from({ length: Math.min(n, 12) }, (_, j) => <i key={j} className={j < reader.idx ? "done" : j === reader.idx ? "on" : ""} />)}</span>
       </span>
       <span className="rd-sep" />
-      <span className="rd-lbl">速さ<span className="rd-seg" role="group" aria-label="速さ">{RATES.map(r => <button key={r} type="button" aria-pressed={reader.rate === r} onClick={() => reader.setRate(r)}>{r === 1 ? "1.0" : r}</button>)}</span></span>
-      <span className="rd-lbl">自動で次へ<button type="button" className="rd-sw" role="switch" aria-checked={reader.auto} aria-label="自動で次のページへ" onClick={() => reader.setAuto(!reader.auto)} /></span>
+      <span className="rd-lbl rd-pc">速さ<span className="rd-seg" role="group" aria-label="速さ">{RATES.map(r => <button key={r} type="button" aria-pressed={reader.rate === r} onClick={() => reader.setRate(r)}>{rateLabel(r)}</button>)}</span></span>
+      <button type="button" className="rd-rate rd-sp" aria-label={`速さ ${rateLabel(reader.rate)}倍（押すと ${rateLabel(nextRate)}倍）`} onClick={() => reader.setRate(nextRate)}>{rateLabel(reader.rate)}×</button>
+      <span className="rd-lbl rd-pc">自動で次へ<button type="button" className="rd-sw" role="switch" aria-checked={reader.auto} aria-label="自動で次のページへ" onClick={() => reader.setAuto(!reader.auto)} /></span>
+      <button type="button" className="rd-auto rd-sp" aria-pressed={reader.auto} aria-label="自動で次のページへ" onClick={() => reader.setAuto(!reader.auto)}><AutoIcon />自動</button>
       {reader.note && <span className="rd-note" role="status">{reader.note}</span>}
-      <button type="button" className="rd-x" aria-label="読み上げを閉じる" onClick={reader.close}>×</button>
+      <button type="button" className="rd-fold" aria-label="読み上げのバーをたたむ" onClick={reader.fold}><DownIcon /></button>
+      <button type="button" className="rd-x rd-pc" aria-label="読み上げを閉じる" onClick={reader.close}>×</button>
     </div>
   );
 }
