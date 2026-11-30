@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { apiPost } from "../../../../api.js";
+import { apiDelete, apiPost } from "../../../../api.js";
 import { admin } from "../data.js";
 import { Title } from "./parts.jsx";
 import { makePassword } from "../../../../utils/common/password.js";
@@ -128,17 +128,20 @@ export default function AccountIssue({ go, companyId: presetId }) {
     setP({ companyId: "", newName: "", count: 1, premium: 0, prefix: "user", namePrefix: "受講者", start: todayYmd(), end: "", domain: DEFAULT_DOMAIN, notes: [], quote: "" });
     setStep(2);
   }
-  async function toList() {
+  // 一覧：既定は 001 から。使われている番号はその行に出し、使われていないアカウントなら完全に消して使える（2026-11-30）。
+  // skipUsed なら空いている番号だけで並べる
+  async function toList(skipUsed = false) {
     if (busy) return;
     setBusy("list"); setMsg({ kind: "", text: "" });
     try {
       const count = fitN;
-      const r = await apiPost("/admin/accounts/plan", { prefix: p.prefix, count, domain: cleanDomain(p.domain) || DEFAULT_DOMAIN });
+      const r = await apiPost("/admin/accounts/plan", { prefix: p.prefix, count, domain: cleanDomain(p.domain) || DEFAULT_DOMAIN, skipUsed });
       const ids = r?.loginIds || [];
+      const takenOf = new Map((r?.taken || []).map(x => [x.loginId, x]));
       const w = Math.max(2, String(count).length);
       // Premium は一覧の後ろの人（席の契約のときだけ）。枠の中だけのときは、空きのぶんだけ
       const premN = !seatBilling ? 0 : answers.seats === "fit" ? Math.max(0, Math.min(prem, premLeft)) : prem;
-      setRows(ids.map((loginId, i) => ({ loginId, name: `${p.namePrefix || "受講者"}${String(i + 1).padStart(w, "0")}`, password: makePassword(), seatPlan: seatBilling ? (i >= ids.length - premN ? "premium" : "standard") : "", state: "", error: "" })));
+      setRows(ids.map((loginId, i) => ({ uid: `${Date.now()}-${i}`, loginId, taken: takenOf.get(loginId) || null, name: `${p.namePrefix || "受講者"}${String(i + 1).padStart(w, "0")}`, password: makePassword(), seatPlan: seatBilling ? (i >= ids.length - premN ? "premium" : "standard") : "", state: "", error: "" })));
       setStep(3);
     } catch (e) {
       setMsg({ kind: "ng", text: e?.errorMessage || "一覧を作れませんでした。" });
@@ -187,9 +190,26 @@ export default function AccountIssue({ go, companyId: presetId }) {
     loadOv();
   }
 
+  // 使われているアカウントを完全に消す（発行したが使われていないものだけ。API が確かめる）
+  const [confirmDel, setConfirmDel] = useState("");
+  async function hardDelete(row) {
+    if (busy) return;
+    setBusy(`del:${row.uid}`); setMsg({ kind: "", text: "" });
+    try {
+      await apiDelete(`/admin/users/${encodeURIComponent(row.taken.userId)}?hard=1`);
+      setRows(list => list.map(x => (x.uid === row.uid ? { ...x, taken: null } : x)));
+      setConfirmDel("");
+      setMsg({ kind: "ok", text: `${row.loginId} を空けました。` });
+      loadOv();
+    } catch (e) { setMsg({ kind: "ng", text: e?.errorMessage || "消せませんでした。" }); }
+    finally { setBusy(""); }
+  }
   const okRows = (rows || []).filter(r => r.state === "ok");
-  // 形が違う・同じものが2つあるログインID（発行の前に止める）
-  const badIds = (rows || []).filter((r, i, a) => r.state !== "ok" && (!LOGIN_ID_RE.test(r.loginId) || a.findIndex(x => x.loginId === r.loginId) !== i)).length;
+  const isTaken = r => !!r.taken && r.taken.loginId === r.loginId && r.state !== "ok";
+  const takenN = (rows || []).filter(isTaken).length;
+  // 形が違う・同じものが2つある・使われているログインID（発行の前に止める）
+  const badIds = (rows || []).filter((r, i, a) => r.state !== "ok" && (!LOGIN_ID_RE.test(r.loginId) || a.findIndex(x => x.loginId === r.loginId) !== i || isTaken(r))).length;
+  const cell = { width: "100%", border: "1px solid #D5E2D9", borderRadius: 8, padding: "6px 10px", background: "#F7FAF6", font: "inherit" };
   const companyName = co?.name || p?.newName || "";
   const STEPS = ["依頼", "案", "一覧", "発行", "Excel"];
   return (
@@ -226,7 +246,7 @@ export default function AccountIssue({ go, companyId: presetId }) {
                 <span className="muted">スタンダード 残り {stdLeft} ・ Premium 残り {premLeft}</span>
                 {addStd || addPrem ? <span className="chip warn">足りません</span> : <span className="chip done">枠の中</span>}
               </div><span /></div>}
-              <div className="it"><span>ログインID</span><div className="v"><input id="ai-prefix" className="id" aria-label="ログインIDの頭" value={p.prefix} onChange={e => setP(x => ({ ...x, prefix: slug(e.target.value) }))} /><span className="mono">-001〜@</span><input id="ai-domain" className="id" aria-label="ログインIDのドメイン" value={p.domain ?? DEFAULT_DOMAIN} onChange={e => setP(x => ({ ...x, domain: e.target.value.trim().toLowerCase().slice(0, 60) }))} style={!cleanDomain(p.domain ?? DEFAULT_DOMAIN) ? { borderColor: "var(--red)" } : undefined} /></div><small className="muted">{p.prefixReused ? "前に使った頭の続き" : "使っていない番号から"}</small></div>
+              <div className="it"><span>ログインID</span><div className="v"><input id="ai-prefix" className="id" aria-label="ログインIDの頭" value={p.prefix} onChange={e => setP(x => ({ ...x, prefix: slug(e.target.value) }))} /><span className="mono">-001〜@</span><input id="ai-domain" className="id" aria-label="ログインIDのドメイン" value={p.domain ?? DEFAULT_DOMAIN} onChange={e => setP(x => ({ ...x, domain: e.target.value.trim().toLowerCase().slice(0, 60) }))} style={!cleanDomain(p.domain ?? DEFAULT_DOMAIN) ? { borderColor: "var(--red)" } : undefined} /></div><small className="muted">{p.prefixReused ? "前に使った頭" : "001 から"}</small></div>
               <div className="it"><span>仮の名前</span><div className="v"><input id="ai-name" className="id" value={p.namePrefix} onChange={e => setP(x => ({ ...x, namePrefix: e.target.value.slice(0, 10) }))} /><span className="mono">01〜</span></div><span /></div>
               <div className="it"><span>使える期間</span><div className="v"><input id="ai-start" type="date" aria-label="使い始め" value={p.start} onChange={e => setP(x => ({ ...x, start: e.target.value }))} /> 〜 <input id="ai-end" type="date" aria-label="使える期間の終わり" value={p.end || ""} min={p.start || undefined} onChange={e => setP(x => ({ ...x, end: e.target.value }))} /></div><small className="muted" style={badPeriod ? { color: "var(--red)" } : undefined}>{badPeriod ? "終わりが始まりより前です" : "企業の契約の期間になります ・ 仮パスワードの期限 30日"}</small></div>
             </div>
@@ -245,7 +265,7 @@ export default function AccountIssue({ go, companyId: presetId }) {
               {(addStd || addPrem) > 0 && answers.seats === "add" && <div><span>受講枠を増やす</span><b>+{addStd + addPrem}</b></div>}
               {stop && <p className="verdict ng" style={{ margin: 0 }}>{answers.early === "later" ? "使い始めが近くなってから、もう一度依頼してください。" : answers.elearning === "stop" ? "発行をやめました。" : "上の「企業」で登録済みの企業を選んでください。"}</p>}
             </section>
-            <div className="ai-row">{!presetId && <button type="button" className="btn ghost" onClick={() => { setStep(1); setP(null); }}>依頼を書き直す</button>}<span className="sp" /><button type="button" className="btn" disabled={!!open || stop || badPeriod || !cleanDomain(p.domain ?? DEFAULT_DOMAIN) || !fitN || !p.prefix || (!p.companyId && !p.newName.trim()) || busy === "list"} onClick={toList}>{busy === "list" ? "作っています…" : "一覧を見る"}</button></div>
+            <div className="ai-row">{!presetId && <button type="button" className="btn ghost" onClick={() => { setStep(1); setP(null); }}>依頼を書き直す</button>}<span className="sp" /><button type="button" className="btn" disabled={!!open || stop || badPeriod || !cleanDomain(p.domain ?? DEFAULT_DOMAIN) || !fitN || !p.prefix || (!p.companyId && !p.newName.trim()) || busy === "list"} onClick={() => toList()}>{busy === "list" ? "作っています…" : "一覧を見る"}</button></div>
           </div>
         </div>
       )}
@@ -254,6 +274,7 @@ export default function AccountIssue({ go, companyId: presetId }) {
         <section className="card ai-list">
           <div className="ai-row hd"><b>{companyName} ・ {rows.length}名</b>{okRows.length === rows.length && <span className="chip done">発行済み</span>}<span className="sp" />
             {!okRows.length && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => { setStep(2); setRows(null); }}>案に戻る</button>}
+            {takenN > 0 && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => toList(true)}>空いている番号で並べ直す</button>}
             {badIds > 0 && <span className="chip" style={{ color: "var(--red)" }}>ログインIDを直してください（{badIds}件）</span>}
             {okRows.length < rows.length && <button type="button" className="btn" disabled={!!busy || badIds > 0} onClick={issue}>{busy === "issue" ? `発行しています…（${okRows.length} / ${rows.length}）` : `${rows.length - okRows.length}件を発行する`}</button>}
             {okRows.length > 0 && <button type="button" className="btn" disabled={busy === "issue"} onClick={() => { downloadExcel({ company: companyName, start: p.start, end: p.end, rows: okRows }); setStep(5); }}>Excelで受け取る（{okRows.length}件）</button>}
@@ -262,15 +283,24 @@ export default function AccountIssue({ go, companyId: presetId }) {
             <table className="mtbl">
               <thead><tr><th className="rt">No</th><th>名前（仮）</th><th>ログインID</th><th>仮パスワード</th>{seatBilling && <th>プラン</th>}<th>状態</th></tr></thead>
               <tbody>{rows.map((r, i) => (
-                <tr key={r.loginId}>
+                <tr key={r.uid || i}>
                   <td className="rt num">{i + 1}</td>
-                  <td><input aria-label={`${i + 1}人目の名前`} value={r.name} disabled={r.state === "ok" || busy === "issue"} onChange={e => setRows(list => list.map((x, j) => (j === i ? { ...x, name: e.target.value.slice(0, 40) } : x)))} style={{ width: "100%", minWidth: 110 }} /></td>
-                  <td><input className="mono" aria-label={`${i + 1}人目のログインID（メールアドレス）`} value={r.loginId} disabled={r.state === "ok" || busy === "issue"}
-                    onChange={e => setRows(list => list.map((x, j) => (j === i ? { ...x, loginId: e.target.value.trim().toLowerCase().slice(0, 120) } : x)))}
-                    style={{ width: "100%", minWidth: 220, fontSize: 13, ...(LOGIN_ID_RE.test(r.loginId) ? {} : { borderColor: "var(--red)" }) }} /></td>
+                  <td><input id={`ai-row-name-${i}`} aria-label={`${i + 1}人目の名前`} value={r.name} disabled={r.state === "ok" || busy === "issue"} onChange={e => { const v = e.target.value.slice(0, 40); setRows(list => list.map((x, j) => (j === i ? { ...x, name: v } : x))); }} style={{ ...cell, minWidth: 110 }} /></td>
+                  <td><input id={`ai-row-id-${i}`} className="mono" aria-label={`${i + 1}人目のログインID（メールアドレス）`} value={r.loginId} disabled={r.state === "ok" || busy === "issue"}
+                    onChange={e => { const v = e.target.value.replace(/\s/g, "").toLowerCase().slice(0, 120); setRows(list => list.map((x, j) => (j === i ? { ...x, loginId: v } : x))); }}
+                    style={{ ...cell, minWidth: 220, fontSize: 13, ...(LOGIN_ID_RE.test(r.loginId) && !isTaken(r) ? {} : { borderColor: "var(--red)" }) }} /></td>
                   <td className="mono" style={{ fontSize: 13 }}>{r.password}</td>
                   {seatBilling && <td>{r.seatPlan === "premium" ? <span className="chip prem">Premium</span> : <span className="muted" style={{ fontSize: 12 }}>スタンダード</span>}</td>}
-                  <td>{r.state === "ok" ? <span className="chip done">発行済み</span> : r.state === "ng" ? <span className="chip" style={{ color: "var(--red, #D9483B)" }}>× {r.error}</span> : <span className="muted">—</span>}</td>
+                  <td>{r.state === "ok" ? <span className="chip done">発行済み</span>
+                    : r.state === "ng" ? <span className="chip" style={{ color: "var(--red, #D9483B)" }}>× {r.error}</span>
+                      : isTaken(r) ? (
+                        <span style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                          <span className="chip warn">使用中{r.taken.name ? `：${r.taken.name}` : ""}（{{ deleted: "消した記録", first: "はじめてのログイン前", on: "使っている" }[r.taken.state]}）</span>
+                          {r.taken.canDelete && (confirmDel === r.uid
+                            ? <><button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => setConfirmDel("")}>やめる</button><button type="button" className="btn sm danger" disabled={!!busy} onClick={() => hardDelete(r)}>{busy === `del:${r.uid}` ? "消しています…" : "完全に消す"}</button></>
+                            : <button type="button" className="btn ghost sm" disabled={!!busy} onClick={() => setConfirmDel(r.uid)}>消して使う</button>)}
+                        </span>
+                      ) : <span className="muted">—</span>}</td>
                 </tr>
               ))}</tbody>
             </table>
