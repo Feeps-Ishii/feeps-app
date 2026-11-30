@@ -227,7 +227,7 @@ function Company({ c, d, go, onSaved, tab, topics }) {
       </div>
       {msg.text && <div className={`verdict ${msg.kind}`} role={msg.kind === "ng" ? "alert" : "status"} style={{ marginBottom: 12 }}>{msg.text}</div>}
       {t === "scope" && <MaterialScope companyId={c.companyId} topics={topics} />}
-      {t === "accounts" && <CompanyAccounts companyId={c.companyId} go={go} />}
+      {t === "accounts" && <CompanyAccounts companyId={c.companyId} companyName={c.name} period={{ start: c.contract.startDate || "", end: c.contract.endDate || "" }} go={go} />}
       {(t === "pub" || t === "ai" || t === "aws") && (settingsWait || (t === "pub"
         ? <PublishTab st={st} contract={{ startDate: f.contract.startDate, endDate: f.contract.endDate }} topics={topics} companyId={c.companyId} />
         : <LimitTab st={st} kind={t} companyId={c.companyId} />))}

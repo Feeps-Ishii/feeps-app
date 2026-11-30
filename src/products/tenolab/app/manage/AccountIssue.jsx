@@ -26,7 +26,8 @@ const slashDate = s => (s ? s.replace(/-/g, "/").replace(/\/0(\d)/g, "/$1") : ""
 const daysUntil = s => (s ? Math.round((Date.parse(`${s}T00:00:00`) - Date.parse(`${todayYmd()}T00:00:00`)) / 86400000) : 0);
 const PLAN_NAME = { standard: "スタンダード", premium: "Premium", basic: "ベーシック" };
 
-async function downloadExcel({ company, start, end, rows }) {
+// 企業のアカウント一覧（CompanyAccounts.jsx）からも使う（2026-11-30）
+export async function downloadExcel({ company, start, end, rows }) {
   const XLSX = await import("xlsx");
   const aoa = [
     ["リーフィット　アカウントのご案内"],
