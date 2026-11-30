@@ -247,7 +247,7 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
   const askFromBench = q => { setChatOpen(true); setFocus(false); setTimeout(() => chatAsk.current?.(q), 0); };
 
   return (
-    <div className="lsn">
+    <div className={`lsn ${reader.shown ? "reading" : ""}`}>
       <div className="lsn-head">
         <button type="button" className="back" onClick={() => go(`#/courses/${encodeURIComponent(course.id)}`)}>← {course.title}</button>
         <label className="lsn-sel"><span className="chip">LESSON {li + 1}</span>

@@ -10,7 +10,9 @@
 .tl-course .lsn-dock button.listen { color: #C9EE5B; }
 .tl-course .lsn-dock button.listen[aria-pressed="true"] { background: #C9EE5B; color: #0F2E22; }
 .tl-course .lsn-dock button.listen svg { width: 15px; height: 15px; }
-.tl-course .rd-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 41; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 7px 10px 7px 7px; box-shadow: 0 12px 30px rgba(15, 46, 34, .16); max-width: calc(100% - 24px); }
+/* バーを出している間は、レッスンの高さをバーの分だけ縮める（説明文がバーに隠れないように。2026-11-30） */
+.tl-course .lsn.reading { --lh: max(380px, calc(100vh - 282px)); padding-bottom: 148px; }
+.tl-course .rd-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(82px + env(safe-area-inset-bottom, 0px)); z-index: 41; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: center; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 7px 10px 7px 7px; box-shadow: 0 12px 30px rgba(15, 46, 34, .16); max-width: calc(100% - 24px); }
 .tl-course .rd-pp { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #0F2E22; color: #C9EE5B; display: grid; place-items: center; cursor: pointer; flex: none; }
 .tl-course .rd-pp svg { width: 15px; height: 15px; }
 .tl-course .rd-prog { display: grid; gap: 4px; min-width: 140px; }
