@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { GoArrow, Ic, TopicIcon, OTHER_TOPIC, planLabel, rowLink } from "../ui.jsx";
+import { GoArrow, Ic, TopicIcon, OTHER_TOPIC, LockChip, lockLink, rowLink } from "../ui.jsx";
 import "./drillList.css";
 import { DrillsBand } from "../steps/Bands.jsx";
 import { NextStep } from "../steps/Steps.jsx";
@@ -21,7 +21,7 @@ function Mk({ s }) { return <span className={`mk ${s}`} role="img" aria-label={M
 function Lvd({ level }) { return <span className="lvd" aria-hidden="true">{[1, 2, 3].map(n => <i key={n} className={n <= (LV[level] || 0) ? "on" : ""} />)}</span>; }
 function Legend() { return <div className="legend"><span><span className="mk done" />クリア</span><span><span className="mk try" />挑戦中</span><span><span className="mk" />未着手</span></div>; }
 function ActBtn({ s }) {
-  if (s === "lock") return <span className="chip prem">{planLabel()}</span>;
+  if (s === "lock") return <LockChip sm />;
   return <GoArrow />;
 }
 const ACT_LABEL = { try: "つづきから", done: "もう一度" };
@@ -71,7 +71,8 @@ export function useDrillData(ctx) {
         return minOrder(a) - minOrder(b);
       });
       const ordered = list.flatMap(s => s.items);
-      return { t, stages: list, ordered, locked: !!t.premium && !ctx.premium };
+      // 単元ごと鍵：Premium の単元、または中の演習がすべて範囲外（2026-11-30）
+      return { t, stages: list, ordered, locked: (!!t.premium && !ctx.premium) || items.every(d => d.locked) };
     }).filter(Boolean);
     const seq = new Map(groups.flatMap(g => g.ordered).map((d, i) => [d.id, i]));
     const recent = (progress?.items || []).filter(x => x.courseId === "drill" && x.status !== "cleared")
@@ -145,7 +146,11 @@ function HomeScreen({ data, set, go }) {
           const dots = <div className="dots">{ordered.map(d => <i key={d.id} className={st(d)} title={d.title} />)}</div>;
           const hd = <div className="hd"><TopicIcon topic={t} size={40} /><div><b>{t.name}</b>{t.sub && <small>{t.sub}</small>}</div>
             <span className="cnt">{locked ? <><b>{ordered.length}</b><small> 問</small></> : <><b style={{ color: done ? "var(--mint)" : "var(--ink)" }}>{done}</b><small> / {ordered.length}</small></>}</span></div>;
-          if (locked) return <div key={t.id} className="card tcard locked" role="group" aria-label={t.name}>{hd}{dots}<div className="nx lk"><Ic id="lock" />{planLabel()}プランで利用できます</div></div>;
+          if (locked) return (
+            <button key={t.id} type="button" className="card tcard locked" onClick={() => { set({ screen: "topic", topic: t.id, lesson: null }); window.scrollTo(0, 0); }}>
+              {hd}{dots}<div className="nx lk"><LockChip sm /><span className="go">見る →</span></div>
+            </button>
+          );
           const nxt = ordered.find(d => st(d) === "try") || ordered.find(d => !st(d));
           return (
             <button key={t.id} type="button" className="card tcard" onClick={() => { set({ screen: "topic", topic: t.id, lesson: null }); window.scrollTo(0, 0); }}>
@@ -186,12 +191,13 @@ function TopicScreen({ data, view, set, go }) {
         <TopicIcon topic={t} size={56} />
         <div><span className="eyebrow">{t.sub}</span><h1>{t.name}</h1>{courseTitles.length > 0 && <span className="sub">{courseTitles.join(" ・ ")} のレッスン順</span>}</div>
         <div className="prog">
+          {locked ? <><LockChip /><div className="t"><b>{ordered.length}</b><span>問</span></div></> : <>
           <div className="t"><span>クリア</span><b style={{ color: done ? "var(--mint)" : "var(--ink)" }}>{done}</b><span>/ {ordered.length}</span>{tr > 0 && <span>・ 挑戦中 {tr}</span>}</div>
-          <div className="pbar"><i className="done" style={{ width: pct(done) }} /><i className="try" style={{ width: pct(tr) }} /></div>
+          <div className="pbar"><i className="done" style={{ width: pct(done) }} /><i className="try" style={{ width: pct(tr) }} /></div></>}
         </div>
       </section>
       <div className="ttools">
-        {locked ? <span className="chip prem">{planLabel()}プランで利用できます</span>
+        {locked ? <span />
           : <label className="sw"><input type="checkbox" id="dl-hide" checked={!!view.hide} onChange={e => set({ hide: e.target.checked })} />クリア済みを隠す</label>}
         <Legend />
       </div>
@@ -217,7 +223,7 @@ function TopicScreen({ data, view, set, go }) {
                 {shown.length ? shown.map(d => {
                   const ds = st(d);
                   return (
-                    <div key={d.id} className={`dl-row ${ds === "done" ? "cleared" : ""} ${ds === "lock" ? "" : "is-link"}`} {...(ds === "lock" ? {} : rowLink(() => open(d), `${d.title}（${ACT_LABEL[ds] || "始める"}）`))}>
+                    <div key={d.id} className={`dl-row is-link ${ds === "done" ? "cleared" : ""} ${ds === "lock" ? "is-lock" : ""}`} {...(ds === "lock" ? lockLink(d.title) : rowLink(() => open(d), `${d.title}（${ACT_LABEL[ds] || "始める"}）`))}>
                       <Mk s={ds} />
                       <span className="tt"><b>{d.title}</b><small>{(d.tags || []).slice(0, 3).map(x => <span key={x} className="tg">{x}</span>)}{(d.lessons || []).slice(1).map(l => <span key={`${l.courseId}/${l.lessonId}`} className="also">＋{shortLesson(l)}</span>)}</small></span>
                       <span className="dl-lv">{d.level && <><Lvd level={d.level} />{d.level}</>}</span>
@@ -278,7 +284,7 @@ function ListScreen({ data, view, set, go }) {
         {rows.length ? rows.map(d => {
           const t = d.topicObj || OTHER_TOPIC, s = st(d), l = (d.lessons || [])[0];
           return (
-            <div key={d.id} className={`dl-lrow ${s === "lock" ? "" : "is-link"}`} {...(s === "lock" ? {} : rowLink(() => go(`#/drills/${encodeURIComponent(d.id)}`), `${d.title}（${ACT_LABEL[s] || "始める"}）`))}>
+            <div key={d.id} className={`dl-lrow is-link ${s === "lock" ? "is-lock" : ""}`} {...(s === "lock" ? lockLink(d.title) : rowLink(() => go(`#/drills/${encodeURIComponent(d.id)}`), `${d.title}（${ACT_LABEL[s] || "始める"}）`))}>
               <Mk s={s} />
               <span className="tt"><b>{d.title}</b><small>{l?.lessonTitle ? [l.courseTitle, l.lessonTitle].filter(Boolean).join(" ・ ") : (d.tags || []).slice(0, 2).join(" ・ ")}</small></span>
               <span className="tp"><i style={{ background: t.color }} />{t.name}</span>
@@ -300,7 +306,7 @@ export default function DrillList({ ctx, view, setView }) {
   // 一番上の帯（単元別・一覧のとき。単元の道のりでは出さない）
   const { ds, st, learned } = data;
   const band = screen !== "topic" && (
-    <DrillsBand go={ctx.go} total={ds.length} done={ds.filter(d => st(d) === "done").length} trying={ds.filter(d => st(d) === "try").length}
+    <DrillsBand go={ctx.go} total={ds.filter(d => !d.locked).length} done={ds.filter(d => st(d) === "done").length} trying={ds.filter(d => st(d) === "try").length}
       learned={ds.filter(d => !st(d) && learned((d.lessons || [])[0])).length} next={nextPicks(data)[0]} progressError={ctx.progress?.state === "error"} />
   );
   return (

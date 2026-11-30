@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { GoArrow, Ic, PremTag, StartTag, Thumb, TopicIcon, durationLabel, planLabel, rowLink } from "./ui.jsx";
+import { GoArrow, Ic, LockChip, PremTag, StartTag, Thumb, TopicIcon, durationLabel, lockLink, lockToast, rowLink } from "./ui.jsx";
 import "./case/preview.css";
 import { CASE_PREVIEWS } from "./case/CasePreviews.jsx";
 
@@ -9,24 +9,24 @@ import { CASE_PREVIEWS } from "./case/CasePreviews.jsx";
 export function CourseCard({ c, premium, go }) {
   const t = c.topicObj, lk = c.locked;
   const st = c.progress >= 100 ? "done" : c.progress > 0 ? "now" : "";
-  const Main = lk ? "div" : "button";
   const x = c.nextCase;
   return (
-    <div className={`card ccard split ${lk ? "locked" : ""} ${st === "done" ? "is-done" : ""}`} aria-disabled={lk || undefined}>
+    <div className={`card ccard split ${lk ? "locked" : ""} ${st === "done" ? "is-done" : ""}`}>
       {!lk && st && <span className={`stamp ${st}`}>{st === "done" ? <><Ic id="check" />修了</> : `受講中 ${c.progress}%`}</span>}
       {lk && <span className="lockmark"><Ic id="lock" /></span>}
-      <Main {...(lk ? {} : { type: "button", onClick: () => go(`#/courses/${c.id}`) })} className="cc-main">
+      <button type="button" onClick={() => (lk ? lockToast() : go(`#/courses/${c.id}`))} className="cc-main">
         <div className="top" style={{ background: t.color }} />
         <div className="body">
           <span className="row" style={{ gap: 10 }}><TopicIcon topic={t} size={36} /><span className="eyebrow" style={{ color: t.color }}>{t.name}</span></span>
           <h3 style={{ fontWeight: 700, fontSize: 16 }}>{c.title}</h3>
           <div className="row" style={{ gap: 6 }}><PremTag item={c} premium={premium} />{c.level && <span className="chip">{c.level}</span>}{c.lessons > 0 && <span className="chip"><Ic id="slide" />レッスン {c.lessons}</span>}</div>
-          <div className="row"><div className="bar-p" style={{ flex: 1 }}><i style={{ width: `${c.progress}%` }} /></div><span className="num muted" style={{ fontSize: 12 }}>{c.progress >= 100 ? "100%" : c.progress ? `${c.progress}%` : "未受講"}</span></div>
+          {lk ? <div className="row"><LockChip sm /></div>
+            : <div className="row"><div className="bar-p" style={{ flex: 1 }}><i style={{ width: `${c.progress}%` }} /></div><span className="num muted" style={{ fontSize: 12 }}>{c.progress >= 100 ? "100%" : c.progress ? `${c.progress}%` : "未受講"}</span></div>}
           {c.duration && <span className="muted" style={{ fontSize: 12 }}>目安 {durationLabel(c.duration)}</span>}
         </div>
-      </Main>
+      </button>
       {x && (
-        <button type="button" className="cc-case" disabled={lk} onClick={() => go(`#/cases/${x.id}`)} aria-label={`案件体験：${x.title}`}>
+        <button type="button" className="cc-case" onClick={() => (lk || x.locked ? lockToast() : go(`#/cases/${x.id}`))} aria-label={`案件体験：${x.title}`}>
           <span className="cc-ci"><Ic id="case" /></span>
           <span className="cc-ct"><small>この先の案件体験</small><b>{x.title}</b></span>
           <span className="cc-arrow">→</span>
@@ -40,20 +40,20 @@ export function CourseCard({ c, premium, go }) {
 export function CourseRow({ c, premium, go }) {
   const lk = c.locked;
   const st = c.progress >= 100 ? "done" : c.progress > 0 ? "now" : "";
-  const Main = lk ? "div" : "button";
   return (
-    <Main {...(lk ? { "aria-disabled": true } : { type: "button", onClick: () => go(`#/courses/${c.id}`) })} className={`crow ${lk ? "locked" : ""}`}>
+    <button type="button" onClick={() => (lk ? lockToast() : go(`#/courses/${c.id}`))} className={`crow ${lk ? "locked" : ""}`}>
       <h3>{c.title}</h3>
       <span className="go" aria-hidden="true">{lk ? <Ic id="lock" /> : "→"}</span>
       <div className="meta">
+        {lk && <LockChip sm />}
         <PremTag item={c} premium={premium} />
         {c.level && <span className="chip">{c.level}</span>}
         {c.lessons > 0 && <span className="chip"><Ic id="slide" />レッスン {c.lessons}</span>}
         {c.duration && <span className="chip">{durationLabel(c.duration)}</span>}
         {!lk && st && <span className={`chip ${st === "done" ? "done" : "now"}`}>{st === "done" ? <><Ic id="check" />修了</> : `受講中 ${c.progress}%`}</span>}
       </div>
-      <div className="pr"><div className="bar-p" style={{ flex: 1 }}><i style={{ width: `${c.progress}%` }} /></div><span className="num muted">{c.progress >= 100 ? "100%" : c.progress ? `${c.progress}%` : "未受講"}</span></div>
-    </Main>
+      {!lk && <div className="pr"><div className="bar-p" style={{ flex: 1 }}><i style={{ width: `${c.progress}%` }} /></div><span className="num muted">{c.progress >= 100 ? "100%" : c.progress ? `${c.progress}%` : "未受講"}</span></div>}
+    </button>
   );
 }
 
@@ -78,12 +78,12 @@ export function DrillCard({ d, premium, go, hits = [] }) {
           {d.level && <span className="chip">{d.level}</span>}
           {d.minutes ? <span className="chip">約{d.minutes}分</span> : null}
           <StartTag start={d.start} />
-          {lk && <span className="chip" style={{ color: "#8A5A10" }}><Ic id="lock" />{planLabel()}</span>}
         </div>
+        {lk && <LockChip sm />}
       </div>
     </>
   );
-  if (lk) return <div className="card ccard locked" aria-disabled="true">{body}</div>;
+  if (lk) return <button type="button" className="card ccard locked" onClick={lockToast}>{body}</button>;
   return <button type="button" className={`card ccard ${cleared ? "is-cleared" : ""}`} onClick={() => go(`#/drills/${d.id}`)}>{body}</button>;
 }
 
@@ -183,12 +183,12 @@ export function CaseCard({ x, premium, go }) {
   const t = x.topicObj;
   if (x.locked) {
     return (
-      <div className="card case locked" aria-disabled="true">
+      <div className="card case locked is-link" {...lockLink(x.title)}>
         <div className="thumb-wrap"><CasePreview x={x} /></div><span className="lockmark"><Ic id="lock" /></span>
         <div className="row"><span className="eyebrow" style={{ color: t.color }}>{t.name}</span><PremTag item={x} premium={premium} /></div>
         <h3 style={{ fontWeight: 700, fontSize: 16 }}>{x.title}</h3>
         <p className="muted" style={{ marginBlock: 0, fontSize: 13.5 }}>{x.summary}</p>
-        <div className="row" style={{ gap: 6 }}>{x.hours ? <span className="chip">目安 {x.hours}時間</span> : null}</div>
+        <div className="row" style={{ gap: 6 }}><LockChip sm />{x.hours ? <span className="chip">目安 {x.hours}時間</span> : null}</div>
       </div>
     );
   }

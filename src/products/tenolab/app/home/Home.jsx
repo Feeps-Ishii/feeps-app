@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { TopicIcon, OTHER_TOPIC, planLabel } from "../ui.jsx";
+import { TopicIcon, OTHER_TOPIC, LOCK_TEXT, LockChip } from "../ui.jsx";
 import { activeCases } from "../cards.jsx";
 import { NoticeBanner, NOTICE_KIND, mdLabel } from "../notices/Notices.jsx";
 import { useDrillData, nextPicks } from "../drills/DrillList.jsx";
@@ -151,7 +151,7 @@ function Queue({ ctx, dd, labs }) {
     if (x) items.push({ st: s("cases"), chip: "はじめに", tt: x.title, mt: [x.topicObj?.name, x.ticket?.id].filter(Boolean).join(" ・ "), href: `#/cases/${x.id}` });
   }
   if (labs.length) {
-    if (!premium) items.push({ st: s("aws"), chip: planLabel().toUpperCase(), tt: "本物のAWS環境で実習", mt: `${planLabel()}プランで利用できます`, href: "#/aws" });
+    if (!premium || labs.every(l => l.locked)) items.push({ st: s("aws"), chip: "", tt: "本物のAWS環境で実習", mt: LOCK_TEXT, href: "#/aws" });
     else {
       const lab = labs.find(l => !l.locked && progress?.drill?.(l.id)?.status !== "cleared");
       const steps = n => (n ? `手順 ${n}` : "");
@@ -166,7 +166,7 @@ function Queue({ ctx, dd, labs }) {
         <ol>{items.map(it => (
           <li key={it.st.k}><button type="button" className={`qi ${it.st.cls}`} onClick={() => go(it.href)}>
             <span className="rl" aria-hidden="true" />
-            <span className="k">{it.st.no} {it.st.verb}<span className={`hm-chip ${it.warn ? "warn" : ""}`}>{it.chip}</span></span>
+            <span className="k">{it.st.no} {it.st.verb}{it.chip && <span className={`hm-chip ${it.warn ? "warn" : ""}`}>{it.chip}</span>}</span>
             <span className="tt">{it.tt}</span>
             {it.mt && <span className="mt">{it.mt}</span>}
             <span className="ar" aria-hidden="true">→</span>
@@ -178,17 +178,20 @@ function Queue({ ctx, dd, labs }) {
 }
 
 /* 道のり：4つの段の数字（押すとその画面へ） */
-function Strip({ courses, dd, cases, labs, hasAws, progress, progressError, go }) {
-  const ds = dd.ds || [];
+function Strip({ courses: allCourses, dd, cases: allCases, labs: allLabs, hasAws, progress, progressError, go }) {
+  // 数えるのは使えるものだけ。どれも範囲外の段は鍵の印（2026-11-30）
+  const open = arr => (arr || []).filter(x => !x.locked);
+  const courses = open(allCourses), ds = open(dd.ds), cases = open(allCases), labs = open(allLabs);
+  const lockedStep = { courses: !courses.length && (allCourses || []).length > 0, drills: !ds.length && (dd.ds || []).length > 0, cases: !cases.length && (allCases || []).length > 0, aws: !labs.length && allLabs.length > 0 };
   const cDone = courses.filter(c => c.completed).length;
   const dDone = ds.filter(d => dd.st(d) === "done").length;
   const act = activeCases(cases).length;
-  const merged = (cases || []).filter(x => x.status === "approved").length;
+  const merged = cases.filter(x => x.status === "approved").length;
   const lDone = labs.filter(l => progress?.drill?.(l.id)?.status === "cleared").length;
   const row = {
     courses: ["修了", cDone, courses.length, pct(cDone, courses.length)],
     drills: ["クリア", progressError ? null : dDone, ds.length, pct(dDone, ds.length)],
-    cases: ["対応中", act, 0, pct(merged, (cases || []).length)],
+    cases: ["対応中", act, 0, pct(merged, cases.length)],
     aws: ["クリア", progressError ? null : lDone, labs.length, pct(lDone, labs.length)],
   };
   const steps = STEPS.filter(s => s.k !== "aws" || hasAws);
@@ -202,7 +205,8 @@ function Strip({ courses, dd, cases, labs, hasAws, progress, progressError, go }
             <button key={s.k} type="button" className={`sc ${s.cls}`} onClick={() => go(s.href)}>
               <span className={`node ${n ? "on" : ""}`}><StepIcon k={s.k} /></span>
               <span className="nm"><small>{s.verb}</small>{s.name}</span>
-              <span className="hm-row"><em>{u} <b>{n == null ? "—" : n}</b>{d ? ` / ${d}` : ""}</em><span className="hm-meter"><i style={{ width: `${n == null ? 0 : p}%` }} /></span></span>
+              {lockedStep[s.k] ? <span className="hm-row"><LockChip sm /></span>
+                : <span className="hm-row"><em>{u} <b>{n == null ? "—" : n}</b>{d ? ` / ${d}` : ""}</em><span className="hm-meter"><i style={{ width: `${n == null ? 0 : p}%` }} /></span></span>}
             </button>
           );
         })}
@@ -218,10 +222,15 @@ function Topics({ topics, courses, drills, cases, premium, go }) {
   const known = new Set(topics.map(t => t.id));
   const hasOther = [...courses, ...drills, ...cases].some(x => !known.has(x.topic));
   const all = [...topics, ...(hasOther ? [OTHER_TOPIC] : [])];
-  const isLocked = t => !!t.premium && !premium;
+  const pick = (arr, t) => (t.id === OTHER_TOPIC.id ? arr.filter(x => !known.has(x.topic)) : arr.filter(x => x.topic === t.id));
+  // 単元ごと鍵：Premium の単元、または中のコース・演習・案件がすべて範囲外（2026-11-30）
+  const isLocked = t => {
+    if (t.premium && !premium) return true;
+    const items = [...pick(courses, t), ...pick(drills, t), ...pick(cases, t)];
+    return items.length > 0 && items.every(x => x.locked);
+  };
   const list = [...all.filter(t => !isLocked(t)), ...all.filter(isLocked)];
   const shown = open || list.length <= LIMIT + 1 ? list : list.slice(0, LIMIT);
-  const pick = (arr, t) => (t.id === OTHER_TOPIC.id ? arr.filter(x => !known.has(x.topic)) : arr.filter(x => x.topic === t.id));
   return (
     <section className="hm-topics" aria-label="単元から選ぶ">
       <div className="hm-sec"><h2>単元から選ぶ</h2><span className="r">{list.length}単元</span></div>
@@ -230,11 +239,12 @@ function Topics({ topics, courses, drills, cases, premium, go }) {
           if (isLocked(t)) return (
             <button key={t.id} type="button" className="hm-tr locked" onClick={() => go(`#/topics/${t.id}`)}>
               <TopicIcon topic={t} size={40} /><span className="hd">{t.sub && <small>{t.sub}</small>}<b>{t.name}</b></span>
-              <span className="lk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>{planLabel()}プランで利用できます</span>
+              <span className="lk"><LockChip /></span>
               <span className="gt" aria-hidden="true">→</span>
             </button>
           );
-          const cs = pick(courses, t), ds = pick(drills, t), xs = pick(cases, t);
+          const ok = arr => arr.filter(x => !x.locked);
+          const cs = ok(pick(courses, t)), ds = ok(pick(drills, t)), xs = ok(pick(cases, t));
           const m = [["s1", "コース", cs.filter(c => c.completed).length, cs.length], ["s2", "演習", ds.filter(d => d.cleared).length, ds.length], ["s3", "案件", xs.filter(x => x.status === "approved").length, xs.length]];
           return (
             <button key={t.id} type="button" className="hm-tr" onClick={() => go(`#/topics/${t.id}`)}>

@@ -88,8 +88,30 @@ export function PlanLink() {
   return INDIVIDUAL_OPEN && viewerRole === "individual" ? <a className="planlink" href="#/account">プランを見る →</a> : null;
 }
 
+/* 契約の範囲外（Premium・使える教材の範囲外どちらも、2026-11-30 ユーザー決定）。
+   一覧には出して鍵の印を付け、押せるが詳細は開かず、同じ文言を下に出す */
+export const LOCK_TEXT = "現在のご契約内容ではご利用いただけません。";
+export function LockChip({ sm = false }) {
+  return <span className={`lockchip ${sm ? "sm" : ""}`}><span className="k"><Ic id="lock" /></span>{LOCK_TEXT}</span>;
+}
+export function lockToast() { window.dispatchEvent(new CustomEvent("leafit:lock")); }
+// 鍵の付いた行・カード：枠を押すと詳細へ行かずに知らせる
+export function lockLink(label) { return rowLink(lockToast, `${label}（${LOCK_TEXT}）`); }
+export function LockToast() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let t = 0;
+    const show = () => { setOn(true); clearTimeout(t); t = setTimeout(() => setOn(false), 3500); };
+    window.addEventListener("leafit:lock", show);
+    return () => { window.removeEventListener("leafit:lock", show); clearTimeout(t); };
+  }, []);
+  if (!on) return null;
+  return <div className="locktoast" role="status"><span className="k"><Ic id="lock" /></span><b>{LOCK_TEXT}</b><button type="button" onClick={() => setOn(false)}>閉じる</button></div>;
+}
+
+// 鍵のときは LockChip を出すので、ここは使えるときだけ
 export function PremTag({ item, premium }) {
-  if (!item?.premium) return null;
+  if (!item?.premium || !premium) return null;
   return <><span className="prem">{planLabel().toUpperCase()}</span>{premium && <span className="avail">✓ 利用可能</span>}</>;
 }
 export const START = { blank: ["まっさらな環境から", "blank"], ready: ["用意済みの環境から", "ready"], trouble: ["障害が起きた環境から", "trouble"] };

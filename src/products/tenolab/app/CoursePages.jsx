@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Back, Ic, LoadError, Loading, PlanLink, durationHours, durationLabel, planLabel } from "./ui.jsx";
+import { Back, Ic, LoadError, Loading, LockChip, durationHours, durationLabel, lockToast } from "./ui.jsx";
 import { ElFinalTestView } from "../../learning/LearningComponents.jsx";
 import LessonView from "./LessonView.jsx";
 
@@ -21,7 +21,7 @@ function NotAvailable({ ctx, course, premiumLocked, scopeLocked }) {
     <>
       <Back onClick={() => ctx.back("#/courses")} />
       <div className="card flat" style={{ padding: 18, marginTop: 12 }}>
-        <b>{scopeLocked ? <><Ic id="lock" /> {course?.title || "このコース"}は、ご利用の範囲に含まれていません</> : premiumLocked ? <><Ic id="lock" /> {course?.title || "このコース"}は{planLabel()}プランで利用できます</> : "このコースは見つかりませんでした"}</b>{premiumLocked && <> <PlanLink /></>}
+        {scopeLocked || premiumLocked ? <div style={{ display: "grid", gap: 8, justifyItems: "start" }}><b>{course?.title || "このコース"}</b><LockChip /></div> : <b>このコースは見つかりませんでした</b>}
       </div>
     </>
   );
@@ -127,10 +127,11 @@ export function CourseDetail({ ctx, courseId }) {
                     const rv = lrn.getLessonReview(courseId, ls.id);
                     const slides = Array.isArray(ls.slides) ? ls.slides.length : 0, ex = countExercises(ls);
                     if (ls.scopeLocked) return (
-                      <div key={ls.id} className="lrow locked" aria-disabled="true">
+                      <button key={ls.id} type="button" className="lrow locked" onClick={lockToast}>
                         <span className="n"><Ic id="lock" /></span>
                         <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontWeight: 500, color: "var(--muted)" }}>{ls.title}</b></span>
-                      </div>
+                        <LockChip sm />
+                      </button>
                     );
                     return (
                       <button key={ls.id} type="button" className={`lrow ${d ? "done" : now ? "now" : ""}`} onClick={() => openLesson(ls)}>

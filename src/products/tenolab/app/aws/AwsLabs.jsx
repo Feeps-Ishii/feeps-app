@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { GoArrow, Ic, planLabel } from "../ui.jsx";
+import { GoArrow, Ic, LOCK_TEXT, LockChip, lockToast, planLabel } from "../ui.jsx";
 import { cloud } from "../data.js";
 import { AWS_CHECK_NAMES } from "../DrillPage.jsx";
 import { awsDiagram } from "./awsDiagram.js";
@@ -75,7 +75,7 @@ export default function AwsLabs({ ctx }) {
     catch (e) {
       setErr(e?.errorMessage === "aws_hours_exceeded" ? "今月の実習の時間を使い切りました。"
         : e?.status === 409 ? (e?.errorMessage || "いまは環境の空きがありません。少し時間をおいてから試してください。")
-          : e?.status === 403 ? `この実習は${planLabel()}プランで利用できます。`
+          : e?.status === 403 ? LOCK_TEXT
             : (e?.errorMessage || "うまくいきませんでした。もう一度試してください。"));
     } finally { setBusy(""); }
   }
@@ -99,7 +99,7 @@ export default function AwsLabs({ ctx }) {
   const steps = stepsOf(selected);
   const checks = (AWS_CHECK_NAMES[scenarioOf(selected)] || []).length;
   const otherRunning = session && running?.id !== selected.id;
-  const mainBtn = ss === "lock" ? <button type="button" className="btn" disabled>{planLabel()}プランで利用できます</button>
+  const mainBtn = ss === "lock" ? <LockChip />
     : ss === "try" ? <button type="button" className="btn" onClick={() => open(selected)}>つづきから</button>
       : otherRunning ? <button type="button" className="btn" disabled>ほかの実習が動いています</button>
         : info.state === "loading" ? <button type="button" className="btn" disabled>確かめています…</button>
@@ -139,7 +139,7 @@ export default function AwsLabs({ ctx }) {
                 <span>終わったら自動で片付け</span>
               </div>
             ) : (
-              <div className="aws-lock"><Ic id="lock" />{planLabel()}プランで利用できます</div>
+              <div className="aws-lock"><Ic id="lock" />{LOCK_TEXT}</div>
             )}
           </div>
           <div className="arch-card" ref={archRef}>
@@ -194,7 +194,7 @@ export default function AwsLabs({ ctx }) {
                     const pick = () => { setSel(d.id); if (window.innerWidth < 980) archRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); };
                     return (
                       <article key={d.id} className={`card lab ${s === "lock" ? "locked" : ""}`} tabIndex={0} aria-current={d.id === selected.id}
-                        onClick={e => { if (!e.target.closest("button")) (s === "lock" ? pick() : open(d)); }}
+                        onClick={e => { if (!e.target.closest("button")) { if (s === "lock") { pick(); lockToast(); } else open(d); } }}
                         onMouseEnter={() => setSel(d.id)} onFocus={() => setSel(d.id)} role={s === "lock" ? undefined : "link"} aria-label={s === "lock" ? undefined : `${d.title}（${s === "try" ? "つづきから" : s === "done" ? "もう一度" : "開く"}）`}
                         onKeyDown={e => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); s === "lock" ? pick() : open(d); } }}>
                         <div className="lab-dg"><Diagram d={d} uid={`t${i}${j}`} crop />
@@ -203,7 +203,7 @@ export default function AwsLabs({ ctx }) {
                           <div className="meta"><span className={`start ${cls}`}>{from.replace(/(から|に|を)$/, "")}</span>{d.minutes ? <span className="chip">約{d.minutes}分</span> : null}{stepsOf(d).length > 0 && <span className="chip">手順 {stepsOf(d).length}</span>}</div></div>
                         <div className="lab-ft">
                           <span className="last">{s === "done" && rec?.clearedAt ? `${md(rec.clearedAt)} クリア` : ""}</span>
-                          {s === "lock" ? <span className="chip prem">{planLabel()}</span>
+                          {s === "lock" ? <LockChip sm />
                             : <GoArrow />}
                         </div>
                       </article>

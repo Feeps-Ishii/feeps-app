@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { confirmUserAttribute, fetchAuthSession, sendUserAttributeVerificationCode } from "aws-amplify/auth";
-import { ICON_SPRITE, INDIVIDUAL_OPEN } from "./ui.jsx";
+import { ICON_SPRITE, INDIVIDUAL_OPEN, LockToast } from "./ui.jsx";
 import { LeafitLogo } from "./brand.jsx";
 import { NoticeBell } from "./notices/Notices.jsx";
 import { StepTabs } from "./steps/Steps.jsx";
@@ -108,6 +108,7 @@ export default function Shell({ section, name, email, role, switchLink, onLogout
         </div>
       </header>
       <main className="wrap" id="app">{children}</main>
+      {variant === "learner" && <LockToast />}
     </div>
   );
 }

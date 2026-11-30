@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Back, Carousel, Ic, PlanLink, PremTag, TopicIcon, planLabel } from "./ui.jsx";
+import { Back, Carousel, Ic, LockChip, PremTag, TopicIcon } from "./ui.jsx";
 import { ActiveCases, CaseCard, CourseCard, DrillCard, CourseRow } from "./cards.jsx";
 import { byTopic } from "./model.js";
 import { OTHER_TOPIC } from "./ui.jsx";
@@ -23,8 +23,10 @@ export function TopicPage({ ctx, topicId }) {
   const [tagSel, setTagSel] = useState("all");
   const t = topics.find(x => x.id === topicId) || (topicId === OTHER_TOPIC.id ? OTHER_TOPIC : null);
   if (!t) return <><Back onClick={() => go("#/home")}>← ホーム</Back><p className="muted">この単元は見つかりませんでした。</p></>;
-  if (t.premium && !premium) return <><Back onClick={() => go("#/home")}>← ホーム</Back><div className="card flat" style={{ padding: 18, marginTop: 12 }}><b><Ic id="lock" /> {t.name}は{planLabel()}プランで利用できます</b> <PlanLink /></div></>;
+  // 範囲外の単元も開いて中身を見せる。詳細は各カードの鍵で止める（2026-11-30）
   const cs0 = byTopic(courses, t.id), ds0 = byTopic(drills, t.id), xs0 = byTopic(cases, t.id);
+  const all0 = [...cs0, ...ds0, ...xs0];
+  const topicLocked = (t.premium && !premium) || (all0.length > 0 && all0.every(x => x.locked));
   const levelOf = x => x.level || courses.find(c => c.id === x.needCourseId)?.level;
   const pick = list => (lv === "all" ? list : list.filter(x => levelOf(x) === lv));
   const cs = pick(cs0), ds1 = pick(ds0), xs = pick(xs0);
@@ -42,6 +44,7 @@ export function TopicPage({ ctx, topicId }) {
         <div style={{ display: "grid", gap: 6, minWidth: 0 }}>
           <span className="row" style={{ gap: 6 }}><span className="eyebrow">{t.sub}</span><PremTag item={t} premium={premium} /></span>
           <h1 className="h1">{t.name}</h1>
+          {topicLocked && <span><LockChip /></span>}
           {t.desc && <p style={{ margin: 0, color: "var(--ink2)" }}>{t.desc}</p>}
         </div>
         <div className="flow" aria-label="この単元の進め方">
@@ -108,7 +111,7 @@ function CoursePanels({ groups, ctx }) {
         const dn = drills.filter(d => d.topic === t.id).length, cn = cases.filter(x => x.topic === t.id).length;
         return (
           <section key={t.id} className={`card cpanel ${wide ? "wide" : ""}`} style={{ "--c": t.color, "--n": Math.min(3, Math.max(n, 2)) }}>
-            <div className="cph"><TopicIcon topic={t} size={40} /><div><h2>{t.name}<PremTag item={t} premium={premium} /></h2>{t.desc && <p>{t.desc}</p>}</div>
+            <div className="cph"><TopicIcon topic={t} size={40} /><div><h2>{t.name}<PremTag item={t} premium={premium} /></h2>{g.items.every(c => c.locked) ? <LockChip sm /> : t.desc && <p>{t.desc}</p>}</div>
               <div className="sum"><b>{n}</b>コース</div></div>
             <div className="cps">{g.items.map(c => <CourseRow key={c.id} c={c} premium={premium} go={go} />)}</div>
             {t.id !== OTHER_TOPIC.id && (
@@ -241,15 +244,15 @@ export function ListPage({ ctx, kind, view, setView }) {
       ) : (
         groups.length ? groups.map(t => {
           const items = byTopic(all, t.id);
-          const lk = !!t.premium && !premium;
+          const lk = (!!t.premium && !premium) || (items.length > 0 && items.every(x => x.locked));
           const canHide = kind === "drills" && items.some(d => d.cleared);
           const hiding = canHide && hide.includes(t.id);
           const shown = hiding ? items.filter(d => !d.cleared) : items;
           return (
             <section key={t.id}>
-              <div className="ghead"><TopicIcon topic={t} size={40} /><h2>{t.name}</h2><PremTag item={t} premium={premium} />{tally(items)}
+              <div className="ghead"><TopicIcon topic={t} size={40} /><h2>{t.name}</h2><PremTag item={t} premium={premium} />{lk ? <LockChip sm /> : tally(items.filter(x => !x.locked))}
                 {canHide && <label className="hide-sw"><input type="checkbox" role="switch" checked={hiding} onChange={() => toggleHide(t.id)} /><i aria-hidden="true" />クリア済みを隠す</label>}
-                {t.id !== OTHER_TOPIC.id && <button type="button" className="more" disabled={lk} onClick={() => go(`#/topics/${t.id}`)}>{lk ? <><Ic id="lock" /> {planLabel()}プランで利用できます</> : "この単元を見る →"}</button>}
+                {t.id !== OTHER_TOPIC.id && <button type="button" className="more" onClick={() => go(`#/topics/${t.id}`)}>この単元を見る →</button>}
               </div>
               {hiding && !shown.length ? <span className="chip done all-clear"><Ic id="check" />すべてクリア済み</span>
                 : K.wrap === "car" ? <Carousel key={hiding ? "h" : "a"}>{shown.map(card)}</Carousel> : <div className={K.wrap}>{shown.map(card)}</div>}
