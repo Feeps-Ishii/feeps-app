@@ -8,9 +8,14 @@ import "./accountIssue.css";
 /* アカウントを発行する（管理者のみ。2026-10-16、モック devhub-account-issue.html）
    #/manage/accounts[/{companyId}]
    依頼（ざっくりした文）→ 案（企業・人数・受講枠・ID・使い始め・確かめること。AI が読み取り、直せる）→ 一覧 → 発行 → お客さま向け Excel。
-   ログインIDは {頭}-001@id.devhub-lms.com（メールは届かない）。本人は初回ログインでパスワード、次に名前とメールアドレスを登録する。
+   ログインIDは {頭}-001@{ドメイン}（メールは届かない）。本人は初回ログインでパスワード、次に名前とメールアドレスを登録する。
+   2026-11-30：AI を使わず「自分で入力する」、ドメイン（初期値 leafit.co.jp）とログインIDを一覧で直せる。
    仮パスワードはこの画面にしか出ない（保存しない）。企業の登録・受講枠の追加は「発行する」を押したときに行う */
 const LOGIN_URL = "https://learn.devhub-lms.com/";
+// ログインID（メールアドレスの形）のドメイン。メールは送らない（2026-11-30、変えられる）
+const DEFAULT_DOMAIN = "leafit.co.jp";
+const cleanDomain = s => { const d = String(s || "").trim().toLowerCase().replace(/^@+/, ""); return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) ? d : ""; };
+const LOGIN_ID_RE = /^[a-z0-9][a-z0-9._+-]{0,63}@[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const CHUNK = 10;
 const EXAMPLES = ["みなと文具さんに新入社員20名分。4月1日から。うち3名はPremiumで", "さくら精機 5アカウント 来週から研修", "既存の企業に追加で8名。来月から"];
 
@@ -111,12 +116,19 @@ export default function AccountIssue({ go, companyId: presetId }) {
       setMsg({ kind: "ng", text: e?.errorMessage || "依頼を読み取れませんでした。もう一度お試しください。" });
     } finally { setBusy(""); }
   }
+  // AI を使わず、空の案から自分で入れる（2026-11-30）
+  function manual() {
+    if (busy) return;
+    setMsg({ kind: "", text: "" }); setAnswers({}); setRows(null);
+    setP({ companyId: "", newName: "", count: 1, premium: 0, prefix: "user", namePrefix: "受講者", start: todayYmd(), end: "", domain: DEFAULT_DOMAIN, notes: [], quote: "" });
+    setStep(2);
+  }
   async function toList() {
     if (busy) return;
     setBusy("list"); setMsg({ kind: "", text: "" });
     try {
       const count = fitN;
-      const r = await apiPost("/admin/accounts/plan", { prefix: p.prefix, count });
+      const r = await apiPost("/admin/accounts/plan", { prefix: p.prefix, count, domain: cleanDomain(p.domain) || DEFAULT_DOMAIN });
       const ids = r?.loginIds || [];
       const w = Math.max(2, String(count).length);
       // Premium は一覧の後ろの人（席の契約のときだけ）。枠の中だけのときは、空きのぶんだけ
@@ -171,6 +183,8 @@ export default function AccountIssue({ go, companyId: presetId }) {
   }
 
   const okRows = (rows || []).filter(r => r.state === "ok");
+  // 形が違う・同じものが2つあるログインID（発行の前に止める）
+  const badIds = (rows || []).filter((r, i, a) => r.state !== "ok" && (!LOGIN_ID_RE.test(r.loginId) || a.findIndex(x => x.loginId === r.loginId) !== i)).length;
   const companyName = co?.name || p?.newName || "";
   const STEPS = ["依頼", "案", "一覧", "発行", "Excel"];
   return (
@@ -183,7 +197,7 @@ export default function AccountIssue({ go, companyId: presetId }) {
           <label htmlFor="ai-req"><b>依頼</b></label>
           <textarea id="ai-req" value={text} onChange={e => setText(e.target.value)} rows={3} placeholder={EXAMPLES[0]} onKeyDown={e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) propose(); }} />
           <div className="ai-ex"><small>例</small>{EXAMPLES.map(x => <button key={x} type="button" onClick={() => setText(x)}>{x}</button>)}</div>
-          <div className="ai-row"><span className="sp" /><button type="button" className="btn" disabled={!text.trim() || busy === "propose"} onClick={propose}>{busy === "propose" ? "読み取っています…" : "案を出す"}</button></div>
+          <div className="ai-row"><button type="button" className="btn ghost" disabled={busy === "propose"} onClick={manual}>自分で入力する</button><span className="sp" /><button type="button" className="btn" disabled={!text.trim() || busy === "propose"} onClick={propose}>{busy === "propose" ? "読み取っています…" : "AI で案を出す"}</button></div>
         </section>
       )}
 
@@ -207,7 +221,7 @@ export default function AccountIssue({ go, companyId: presetId }) {
                 <span className="muted">スタンダード 残り {stdLeft} ・ Premium 残り {premLeft}</span>
                 {addStd || addPrem ? <span className="chip warn">足りません</span> : <span className="chip done">枠の中</span>}
               </div><span /></div>}
-              <div className="it"><span>ログインID</span><div className="v"><input id="ai-prefix" className="id" value={p.prefix} onChange={e => setP(x => ({ ...x, prefix: slug(e.target.value) }))} /><span className="mono">-001〜@id.devhub-lms.com</span></div><small className="muted">{p.prefixReused ? "前に使った頭の続き" : "使っていない番号から"}</small></div>
+              <div className="it"><span>ログインID</span><div className="v"><input id="ai-prefix" className="id" aria-label="ログインIDの頭" value={p.prefix} onChange={e => setP(x => ({ ...x, prefix: slug(e.target.value) }))} /><span className="mono">-001〜@</span><input id="ai-domain" className="id" aria-label="ログインIDのドメイン" value={p.domain ?? DEFAULT_DOMAIN} onChange={e => setP(x => ({ ...x, domain: e.target.value.trim().toLowerCase().slice(0, 60) }))} style={!cleanDomain(p.domain ?? DEFAULT_DOMAIN) ? { borderColor: "var(--red)" } : undefined} /></div><small className="muted">{p.prefixReused ? "前に使った頭の続き" : "使っていない番号から"}</small></div>
               <div className="it"><span>仮の名前</span><div className="v"><input id="ai-name" className="id" value={p.namePrefix} onChange={e => setP(x => ({ ...x, namePrefix: e.target.value.slice(0, 10) }))} /><span className="mono">01〜</span></div><span /></div>
               <div className="it"><span>使える期間</span><div className="v"><input id="ai-start" type="date" aria-label="使い始め" value={p.start} onChange={e => setP(x => ({ ...x, start: e.target.value }))} /> 〜 <input id="ai-end" type="date" aria-label="使える期間の終わり" value={p.end || ""} min={p.start || undefined} onChange={e => setP(x => ({ ...x, end: e.target.value }))} /></div><small className="muted" style={badPeriod ? { color: "var(--red)" } : undefined}>{badPeriod ? "終わりが始まりより前です" : "企業の契約の期間になります ・ 仮パスワードの期限 30日"}</small></div>
             </div>
@@ -226,7 +240,7 @@ export default function AccountIssue({ go, companyId: presetId }) {
               {(addStd || addPrem) > 0 && answers.seats === "add" && <div><span>受講枠を増やす</span><b>+{addStd + addPrem}</b></div>}
               {stop && <p className="verdict ng" style={{ margin: 0 }}>{answers.early === "later" ? "使い始めが近くなってから、もう一度依頼してください。" : answers.elearning === "stop" ? "発行をやめました。" : "上の「企業」で登録済みの企業を選んでください。"}</p>}
             </section>
-            <div className="ai-row">{!presetId && <button type="button" className="btn ghost" onClick={() => { setStep(1); setP(null); }}>依頼を書き直す</button>}<span className="sp" /><button type="button" className="btn" disabled={!!open || stop || badPeriod || !fitN || !p.prefix || (!p.companyId && !p.newName.trim()) || busy === "list"} onClick={toList}>{busy === "list" ? "作っています…" : "一覧を見る"}</button></div>
+            <div className="ai-row">{!presetId && <button type="button" className="btn ghost" onClick={() => { setStep(1); setP(null); }}>依頼を書き直す</button>}<span className="sp" /><button type="button" className="btn" disabled={!!open || stop || badPeriod || !cleanDomain(p.domain ?? DEFAULT_DOMAIN) || !fitN || !p.prefix || (!p.companyId && !p.newName.trim()) || busy === "list"} onClick={toList}>{busy === "list" ? "作っています…" : "一覧を見る"}</button></div>
           </div>
         </div>
       )}
@@ -235,7 +249,8 @@ export default function AccountIssue({ go, companyId: presetId }) {
         <section className="card ai-list">
           <div className="ai-row hd"><b>{companyName} ・ {rows.length}名</b>{okRows.length === rows.length && <span className="chip done">発行済み</span>}<span className="sp" />
             {!okRows.length && <button type="button" className="btn ghost" disabled={!!busy} onClick={() => { setStep(2); setRows(null); }}>案に戻る</button>}
-            {okRows.length < rows.length && <button type="button" className="btn" disabled={!!busy} onClick={issue}>{busy === "issue" ? `発行しています…（${okRows.length} / ${rows.length}）` : `${rows.length - okRows.length}件を発行する`}</button>}
+            {badIds > 0 && <span className="chip" style={{ color: "var(--red)" }}>ログインIDを直してください（{badIds}件）</span>}
+            {okRows.length < rows.length && <button type="button" className="btn" disabled={!!busy || badIds > 0} onClick={issue}>{busy === "issue" ? `発行しています…（${okRows.length} / ${rows.length}）` : `${rows.length - okRows.length}件を発行する`}</button>}
             {okRows.length > 0 && <button type="button" className="btn" disabled={busy === "issue"} onClick={() => { downloadExcel({ company: companyName, start: p.start, end: p.end, rows: okRows }); setStep(5); }}>Excelで受け取る（{okRows.length}件）</button>}
           </div>
           <div className="tblwrap" style={{ maxHeight: 460, overflow: "auto" }}>
@@ -245,7 +260,9 @@ export default function AccountIssue({ go, companyId: presetId }) {
                 <tr key={r.loginId}>
                   <td className="rt num">{i + 1}</td>
                   <td><input aria-label={`${i + 1}人目の名前`} value={r.name} disabled={r.state === "ok" || busy === "issue"} onChange={e => setRows(list => list.map((x, j) => (j === i ? { ...x, name: e.target.value.slice(0, 40) } : x)))} style={{ width: "100%", minWidth: 110 }} /></td>
-                  <td className="mono" style={{ fontSize: 13 }}>{r.loginId}</td>
+                  <td><input className="mono" aria-label={`${i + 1}人目のログインID（メールアドレス）`} value={r.loginId} disabled={r.state === "ok" || busy === "issue"}
+                    onChange={e => setRows(list => list.map((x, j) => (j === i ? { ...x, loginId: e.target.value.trim().toLowerCase().slice(0, 120) } : x)))}
+                    style={{ width: "100%", minWidth: 220, fontSize: 13, ...(LOGIN_ID_RE.test(r.loginId) ? {} : { borderColor: "var(--red)" }) }} /></td>
                   <td className="mono" style={{ fontSize: 13 }}>{r.password}</td>
                   {seatBilling && <td>{r.seatPlan === "premium" ? <span className="chip prem">Premium</span> : <span className="muted" style={{ fontSize: 12 }}>スタンダード</span>}</td>}
                   <td>{r.state === "ok" ? <span className="chip done">発行済み</span> : r.state === "ng" ? <span className="chip" style={{ color: "var(--red, #D9483B)" }}>× {r.error}</span> : <span className="muted">—</span>}</td>
