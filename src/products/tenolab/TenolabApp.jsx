@@ -116,7 +116,9 @@ export default function TenolabApp() {
         console.warn("tenolab profile load failed", e);   // 名前が取れなくてもログインは続ける
       }
       const role = roleOf(idPayload);
-      setAuth({ state: "in", name: name || "あなた", email, role, placeholder, nameEditable });
+      // メールの確認がまだの人は、ユーザーメニューから確認できる（2026-11-30）
+      const emailVerified = idPayload.email_verified === true || idPayload.email_verified === "true";
+      setAuth({ state: "in", name: name || "あなた", email, role, placeholder, nameEditable, emailVerified });
       return role;
     } catch (e) {
       setAuth({ state: "out", name: "", email: "", role: "" });
@@ -166,10 +168,10 @@ export default function TenolabApp() {
   }
   if (auth.state !== "in") return <div className="tl-boot" role="status">読み込んでいます…</div>;
   if (auth.placeholder) {
-    return <Shell nav={[]} name={auth.name} email={auth.email} role={auth.role} onLogout={logout}><FirstSetup name={auth.name} onDone={async () => { await loadUser(); window.location.hash = "#/home"; }} /></Shell>;
+    return <Shell nav={[]} name={auth.name} email={auth.email} role={auth.role} onLogout={logout}><FirstSetup name={auth.name} verifyLater onDone={async () => { await loadUser(); window.location.hash = "#/home"; }} /></Shell>;
   }
   const rename = auth.nameEditable ? async n => { await apiPut("/profile/me", { name: n }); await loadUser(); } : null;
-  return <App route={route} auth={{ ...auth, rename }} onLogout={logout} />;
+  return <App route={route} auth={{ ...auth, rename, onEmailVerified: loadUser }} onLogout={logout} />;
 }
 
 /* 入口（紹介・ログイン・Java体験・お見積り）。モックの HTML と動きをそのまま載せる */
@@ -356,7 +358,7 @@ function App({ route, auth, onLogout }) {
     : <p className="muted" style={{ paddingTop: 24 }}>契約は、お勤め先の研修のご担当者が管理しています。</p>;
 
   return (
-    <Shell nav={navList} section={route.page === "list" ? route.kind : route.page === "drill" && drills.find(d => d.id === route.id)?.runtime === "aws" ? "aws" : SECTION[route.page]} name={auth.name} email={auth.email} role={auth.role} switchLink={admin ? ["#/manage", "管理の画面"] : client ? ["#/company", "企業の画面"] : null} onLogout={() => onLogout()} onRename={auth.rename} notices={notices}>
+    <Shell nav={navList} section={route.page === "list" ? route.kind : route.page === "drill" && drills.find(d => d.id === route.id)?.runtime === "aws" ? "aws" : SECTION[route.page]} name={auth.name} email={auth.email} role={auth.role} switchLink={admin ? ["#/manage", "管理の画面"] : client ? ["#/company", "企業の画面"] : null} onLogout={() => onLogout()} onRename={auth.rename} emailVerified={auth.emailVerified} onEmailVerified={auth.onEmailVerified} notices={notices}>
       {page}
       {noticeDrawerEl}
     </Shell>

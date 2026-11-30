@@ -69,6 +69,12 @@
 :root .tl-course .um-head b { font-size: 14px; }
 :root .tl-course .um-menu .um-item { display: block; width: 100%; border: 0; background: none; text-align: left; padding: 9px 12px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); text-decoration: none; cursor: pointer; }
 :root .tl-course .um-menu .um-item:hover { background: var(--lf-mist); }
+:root .tl-course .um-head .um-unv { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #FDF1D8; color: #8A5A00; font-size: 11px; font-weight: 700; line-height: 18px; vertical-align: 1px; }
+:root .tl-course .um-verify { display: grid; gap: 6px; padding: 6px 12px 10px; }
+:root .tl-course .um-verify-l { font-size: 12px; color: var(--muted, #5B6B62); overflow-wrap: anywhere; }
+:root .tl-course .um-verify input { font: inherit; font-size: 16px; letter-spacing: .2em; padding: 8px 10px; border: 1px solid #D5E2D9; border-radius: 10px; background: #fff; color: var(--ink); }
+:root .tl-course .um-verify-row { display: flex; gap: 6px; justify-content: flex-end; }
+:root .tl-course .um-verify-err { font-size: 12px; color: #B42318; }
 :root .tl-course .um-menu .um-out { position: relative; margin-top: 9px; padding: 9px 12px; border: 0; border-radius: 10px; font-weight: 500; color: #B4483D; }
 :root .tl-course .um-menu .um-out::before { content: ""; position: absolute; left: 4px; right: 4px; top: -5px; border-top: 1px solid var(--line); }
 :root .tl-course .um-menu .um-out:hover { background: #FBF0EE; }
