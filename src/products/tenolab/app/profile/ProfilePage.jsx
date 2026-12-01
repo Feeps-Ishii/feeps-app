@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { confirmUserAttribute, fetchAuthSession, sendUserAttributeVerificationCode, updatePassword, updateUserAttributes } from "aws-amplify/auth";
 import { apiGet, apiPut } from "../../../../api.js";
 import { Ic, LockChip } from "../ui.jsx";
+import { PROFILE_INTENT_KEY } from "./VerifyPrompt.jsx";
 import "./profile.css";
 
 /* プロフィール（2026-11-30、モック docs/design/mockups/leafit-2026-11/leafit-profile.html）
@@ -72,6 +73,15 @@ export default function ProfilePage({ ctx, auth }) {
     try { await confirmUserAttribute({ userAttributeKey: "email", confirmationCode: mail.code }); await syncProfile(); setMail({ open: "", code: "", next: "", busy: false }); setMailMsg({ kind: "ok", text: "メールアドレスを確認しました。" }); }
     catch (er) { setMail(m => ({ ...m, busy: false })); setMailMsg({ kind: "ng", text: errText(er) }); }
   }
+  // ログイン時のお知らせから来たとき：登録（変更を開く）／確認（コードを送る）の状態で開く（2026-12-01）
+  useEffect(() => {
+    let intent = "";
+    try { intent = sessionStorage.getItem(PROFILE_INTENT_KEY) || ""; sessionStorage.removeItem(PROFILE_INTENT_KEY); } catch (e) { /* 無くても開ける */ }
+    if (!intent || verified) return;
+    if (intent === "change") setMail(m => ({ ...m, open: "change" }));
+    if (intent === "verify") sendCode();
+    setTimeout(() => document.getElementById("pf-h-mail")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function changeMail(e) {
     e.preventDefault();
     const m2 = mail.next.trim().toLowerCase();

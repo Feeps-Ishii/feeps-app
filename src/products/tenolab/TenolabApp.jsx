@@ -21,6 +21,7 @@ import StudioPage from "./app/studio/StudioPage.jsx";
 import AccountPlan from "./app/AccountPlan.jsx";
 import RecordPage from "./app/RecordPage.jsx";
 import ProfilePage from "./app/profile/ProfilePage.jsx";
+import VerifyPrompt from "./app/profile/VerifyPrompt.jsx";
 import { LoadError, Loading, setViewerRole, INDIVIDUAL_OPEN } from "./app/ui.jsx";
 import { softTopic, submitInquiry, useCases, useDrills, useLabProgress, useMe, useTopics, useNotices, markNoticeRead } from "./app/data.js";
 import { NoticeDrawer } from "./app/notices/Notices.jsx";
@@ -108,7 +109,7 @@ export default function TenolabApp() {
       // プロフィールでメールアドレスを変えたら、ログインしたときの入力ではなく今のトークンのメールを出す（2026-11-30）
       const email = String(idPayload.email || "") || u?.signInDetails?.loginId || "";
       let name = email.split("@")[0] || "";
-      let placeholder = false, nameEditable = false, profileEmail = "";
+      let placeholder = false, nameEditable = false, profileEmail = "", issuePrefix = "";
       try {
         const p = await apiGet("/profile/me");
         if (p?.name) name = p.name;
@@ -116,13 +117,14 @@ export default function TenolabApp() {
         placeholder = p?.placeholder === true;
         nameEditable = p?.nameEditable === true;
         profileEmail = String(p?.email || "");   // 発行したID（はじめての設定で、コードの画面から始めるかの見分けに使う）
+        issuePrefix = String(p?.issuePrefix || ""); // 仮のIDのままかの見分け（ログイン時のお知らせ）
       } catch (e) {
         console.warn("tenolab profile load failed", e);   // 名前が取れなくてもログインは続ける
       }
       const role = roleOf(idPayload);
       // メールの確認がまだの人は、ユーザーメニューから確認できる（2026-11-30）
       const emailVerified = idPayload.email_verified === true || idPayload.email_verified === "true";
-      setAuth({ state: "in", name: name || "あなた", email, role, placeholder, nameEditable, emailVerified, profileEmail });
+      setAuth({ state: "in", name: name || "あなた", email, role, placeholder, nameEditable, emailVerified, profileEmail, issuePrefix, authTime: idPayload.auth_time || "" });
       return role;
     } catch (e) {
       setAuth({ state: "out", name: "", email: "", role: "" });
@@ -366,6 +368,7 @@ function App({ route, auth, onLogout }) {
     <Shell nav={navList} section={route.page === "list" ? route.kind : route.page === "drill" && drills.find(d => d.id === route.id)?.runtime === "aws" ? "aws" : SECTION[route.page]} name={auth.name} email={auth.email} role={auth.role} switchLink={admin ? ["#/manage", "管理の画面"] : client ? ["#/company", "企業の画面"] : null} onLogout={() => onLogout()} onRename={auth.rename} emailVerified={auth.emailVerified} onEmailVerified={auth.onEmailVerified} notices={notices}>
       {page}
       {noticeDrawerEl}
+      <VerifyPrompt auth={auth} go={go} page={route.page} />
     </Shell>
   );
 }
