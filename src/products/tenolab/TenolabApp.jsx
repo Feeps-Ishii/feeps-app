@@ -108,20 +108,21 @@ export default function TenolabApp() {
       // プロフィールでメールアドレスを変えたら、ログインしたときの入力ではなく今のトークンのメールを出す（2026-11-30）
       const email = String(idPayload.email || "") || u?.signInDetails?.loginId || "";
       let name = email.split("@")[0] || "";
-      let placeholder = false, nameEditable = false;
+      let placeholder = false, nameEditable = false, profileEmail = "";
       try {
         const p = await apiGet("/profile/me");
         if (p?.name) name = p.name;
         // まとめて発行した仮のIDの人は、はじめての設定へ（2026-10-16）
         placeholder = p?.placeholder === true;
         nameEditable = p?.nameEditable === true;
+        profileEmail = String(p?.email || "");   // 発行したID（はじめての設定で、コードの画面から始めるかの見分けに使う）
       } catch (e) {
         console.warn("tenolab profile load failed", e);   // 名前が取れなくてもログインは続ける
       }
       const role = roleOf(idPayload);
       // メールの確認がまだの人は、ユーザーメニューから確認できる（2026-11-30）
       const emailVerified = idPayload.email_verified === true || idPayload.email_verified === "true";
-      setAuth({ state: "in", name: name || "あなた", email, role, placeholder, nameEditable, emailVerified });
+      setAuth({ state: "in", name: name || "あなた", email, role, placeholder, nameEditable, emailVerified, profileEmail });
       return role;
     } catch (e) {
       setAuth({ state: "out", name: "", email: "", role: "" });
@@ -171,7 +172,7 @@ export default function TenolabApp() {
   }
   if (auth.state !== "in") return <div className="tl-boot" role="status">読み込んでいます…</div>;
   if (auth.placeholder) {
-    return <Shell nav={[]} name={auth.name} email={auth.email} role={auth.role} onLogout={logout}><FirstSetup name={auth.name} verifyLater onDone={async () => { await loadUser(); window.location.hash = "#/home"; }} /></Shell>;
+    return <Shell nav={[]} name={auth.name} email={auth.email} role={auth.role} onLogout={logout}><FirstSetup name={auth.name} skippable issuedEmail={auth.profileEmail} onDone={async () => { await loadUser(); window.location.hash = "#/home"; }} /></Shell>;
   }
   const rename = auth.nameEditable ? async n => { await apiPut("/profile/me", { name: n }); await loadUser(); } : null;
   return <App route={route} auth={{ ...auth, rename, onEmailVerified: loadUser }} onLogout={logout} />;

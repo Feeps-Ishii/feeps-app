@@ -120,3 +120,10 @@
 :root .tl-course .dl-thead .prog .lockchip { justify-self: end; }
 /* レッスンの AI に聞く：`コード` の見た目（2026-11-30） */
 :root .tl-course .lsn-chat .msg .b code { font-family: var(--mono); font-size: .88em; background: #E6EEE4; color: #1F4D35; border-radius: 4px; padding: 0 5px; word-break: break-all; }
+/* はじめての設定：メールの確認をスキップ（2026-12-01） */
+:root .tl-course .fs-skiplink { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+:root .tl-course .fs-skiplink:hover { color: var(--ink); }
+:root .tl-course .fs-skip { display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #FFF7E6; border: 1px solid #F0D9A6; }
+:root .tl-course .fs-skip b { color: #6F4A0E; }
+:root .tl-course .fs-skip p { margin: 0; font-size: 13.5px; color: #6F4A0E; line-height: 1.6; }
+:root .tl-course .fs-skip p.muted { color: var(--muted); font-size: 12.5px; }
