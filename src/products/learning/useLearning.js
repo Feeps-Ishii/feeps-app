@@ -1,5 +1,6 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { apiGet, apiPost, apiPut } from "../../api.js";
+import { claimLearnerLocal } from "../../utils/common/learnerLocalScope.js";
 // useLearning - Repository層。コース/レッスン一覧はBackend APIを正本とし、
 // localStorageは管理画面(useLearningAdmin.js)が直近に取得した実データのキャッシュとしてのみ使う
 // （API読み込み中の一時表示用。ハードコードされたモックカタログへはフォールバックしない）。
@@ -129,6 +130,8 @@ export function useLearning(role = "trainee") {
       }
     });
   }
+  // 控えを読む前に、前にログインしていた別の人の控えを捨てる（2026-12-02。記録の本体はサーバー）
+  useState(claimLearnerLocal);
   const [progress, setProgressState] = useState(_loadProgress);
   const [lessonProgress, setLessonProgress] = useState(_loadLessons);
   const [lessonReviews, setLessonReviews] = useState(_loadReviews);
