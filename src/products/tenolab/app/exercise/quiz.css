@@ -22,10 +22,13 @@
   .tl-course .qz-opt i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #B9BEB2; flex: none; font-style: normal; display: grid; place-items: center; font-size: 11px; color: #fff; transition: all .3s; }
   .tl-course .qz-opt.ok { background: var(--mint-soft); border-color: #9FD9C3; }
   .tl-course .qz-opt.ok i { background: var(--mint); border-color: var(--mint); }
-  .tl-course .qz-opt.ok i::after { content: "○"; font-weight: 700; }
+  /* ○・× は文字だと字形の余白で丸の中心からずれるので、図形で描く（2026-12-02） */
+  .tl-course .qz-opt.ok i::after { content: ""; box-sizing: border-box; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; }
   .tl-course .qz-opt.ng { background: var(--red-soft); border-color: #F0B5AE; color: var(--ink2); }
   .tl-course .qz-opt.ng i { background: var(--red); border-color: var(--red); }
-  .tl-course .qz-opt.ng i::after { content: "×"; }
+  .tl-course .qz-opt.ng i::after { content: ""; width: 9px; height: 9px;
+    background: linear-gradient(45deg, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px)),
+                linear-gradient(-45deg, transparent calc(50% - 1px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 1px)); }
   .tl-course .qz-opt[data-shake] { animation: qz-shake .38s; }
   @keyframes qz-shake { 20%, 60% { transform: translateX(-4px) } 40%, 80% { transform: translateX(4px) } }
   .tl-course .qz-ex { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .5s, opacity .4s; }
