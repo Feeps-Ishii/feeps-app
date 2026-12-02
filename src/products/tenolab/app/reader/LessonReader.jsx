@@ -14,9 +14,13 @@ const cache = new Map(); // text → { chunks:[{url, marks:[{time,text}]}] }（�
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 覚えられなくても動く */ } };
 
+// 読み上げに送る文だけ、並べる「・」を「、」に（2026-12-02 改修表 低 No.7）。かずはは「・」で間を空けないため。
+// 1 文字を 1 文字に置きかえるので、文の位置（buildIndex）はずれない。「・・・」のような続きは置きかえない
+const toSpoken = text => String(text).replace(/(?<!・)・(?!・)/g, "、");
+
 async function fetchSpeech(text) {
   if (cache.has(text)) return cache.get(text);
-  const res = await apiPost("/learning/tts", { text, voice: VOICE });
+  const res = await apiPost("/learning/tts", { text: toSpoken(text), voice: VOICE });
   const chunks = (Array.isArray(res?.chunks) && res.chunks.length ? res.chunks : (res?.urls || []).map(url => ({ url, marks: [] })))
     .filter(c => c?.url).map(c => ({ url: c.url, marks: Array.isArray(c.marks) ? c.marks : [] }));
   const v = { chunks };

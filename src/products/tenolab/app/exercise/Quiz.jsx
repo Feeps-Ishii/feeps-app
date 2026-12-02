@@ -57,7 +57,8 @@ function Figure({ figure, solved }) {
   return null;
 }
 
-export function ChoiceQuiz({ slide }) {
+// 答え合わせ（2026-12-02 改修表 低 No.1）：「○ 正解です」「× 不正解です」の行を出す。正解なら次へ進むボタン（onNext があるとき）
+export function ChoiceQuiz({ slide, onNext, nextLabel = "次のページへ" }) {
   const it = slide.interaction || {};
   const choices = Array.isArray(it.choices) ? it.choices : [];
   const [picked, setPicked] = useState(null);
@@ -88,10 +89,16 @@ export function ChoiceQuiz({ slide }) {
           );
         })}
         <div className={`qz-ex ${picked == null ? "" : solved ? "on" : "on ng"}`} aria-live="polite">
-          <div className="in">{picked == null ? "" : solved ? it.explanation : (reason(picked) || "もう一度選んでみましょう。")}</div>
+          <div className="in">
+            {picked != null && <b className="qz-verdict"><span className="mk" aria-hidden="true">{solved ? "○" : "×"}</span>{solved ? "正解です" : "不正解です"}</b>}
+            {picked == null ? "" : solved ? it.explanation : (reason(picked) || "もう一度選んでみましょう。")}
+          </div>
         </div>
       </div>
-      <div className="qz-foot"><button type="button" className="qz-btn" onClick={reset} disabled={picked == null}>もう一度</button></div>
+      <div className="qz-foot">
+        {solved && onNext && <button type="button" className="qz-btn go" onClick={onNext}>{nextLabel} ▶</button>}
+        <button type="button" className="qz-btn" onClick={reset} disabled={picked == null}>もう一度</button>
+      </div>
     </div>
   );
 }

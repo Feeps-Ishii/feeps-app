@@ -22,17 +22,23 @@
   .tl-course .qz-opt i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid #B9BEB2; flex: none; font-style: normal; display: grid; place-items: center; font-size: 11px; color: #fff; transition: all .3s; }
   .tl-course .qz-opt.ok { background: var(--mint-soft); border-color: #9FD9C3; }
   .tl-course .qz-opt.ok i { background: var(--mint); border-color: var(--mint); }
-  .tl-course .qz-opt.ok i::after { content: "✓"; }
+  .tl-course .qz-opt.ok i::after { content: "○"; font-weight: 700; }
   .tl-course .qz-opt.ng { background: var(--red-soft); border-color: #F0B5AE; color: var(--ink2); }
   .tl-course .qz-opt.ng i { background: var(--red); border-color: var(--red); }
   .tl-course .qz-opt.ng i::after { content: "×"; }
   .tl-course .qz-opt[data-shake] { animation: qz-shake .38s; }
   @keyframes qz-shake { 20%, 60% { transform: translateX(-4px) } 40%, 80% { transform: translateX(4px) } }
   .tl-course .qz-ex { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .5s, opacity .4s; }
-  .tl-course .qz-ex.on { max-height: 260px; opacity: 1; }
+  .tl-course .qz-ex.on { max-height: 360px; opacity: 1; }
   .tl-course .qz-ex .in { border-left: 3px solid var(--mint); padding: 6px 12px; font-size: 13.5px; line-height: 1.7; color: var(--ink2); background: #F7FBF9; border-radius: 0 8px 8px 0; }
   .tl-course .qz-ex.ng .in { border-color: var(--red); background: #FDF6F5; }
-  .tl-course .qz-foot { display: flex; }
+  /* 答え合わせの行（2026-12-02 改修表 低 No.1） */
+  .tl-course .qz-verdict { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--mint); margin-bottom: 2px; }
+  .tl-course .qz-verdict .mk { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--mint); color: #fff; font-size: 13px; }
+  .tl-course .qz-ex.ng .qz-verdict { color: var(--red); }
+  .tl-course .qz-ex.ng .qz-verdict .mk { background: var(--red); }
+  .tl-course .qz-foot { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tl-course .qz-btn.go { background: var(--ink); color: #fff; }
   .tl-course .qz-btn { border: 1px solid var(--ink); background: var(--card); border-radius: 10px; padding: 6px 16px; font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
   .tl-course .qz-btn:disabled { opacity: .4; cursor: default; }
 

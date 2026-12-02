@@ -1610,3 +1610,13 @@ body:has(.tl-entry #login-view:not([hidden])), body:has(.tl-entry #signup-view:n
 .tl-entry .lg-doc .cdone{padding:8px 0 0}
 .tl-entry .lg-doc .cdone dl{width:100%}
 @media (max-width:640px){ .tl-entry .cform .qrow{grid-template-columns:1fr} }
+
+/* ログイン画面の下の文は出さない（2026-12-02 改修表 低 No.2）。要素は手順の切り替えで使うので残す */
+.tl-entry #l-alt:empty{display:none}
+
+/* お見積り・お問い合わせのフォームの欄（2026-12-02）：項目名と「必須・任意」を 1 行に。
+   「任意」の .opt に紹介ページの選択肢（.opt）の枠が当たっていたので消す */
+.tl-entry .qform .qf{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 0}
+.tl-entry .qform .qf > input, .tl-entry .qform .qf > select, .tl-entry .qform .qf > textarea, .tl-entry .qform .qf > .msg, .tl-entry .qform .qf > div{flex:0 0 100%}
+.tl-entry .qform .qf > .opt, .tl-entry .qform .qf > .req{display:inline; border:0; padding:0; width:auto; border-radius:0; background:none}
+.tl-entry .qform .qsend > .qf{flex:1 1 auto}

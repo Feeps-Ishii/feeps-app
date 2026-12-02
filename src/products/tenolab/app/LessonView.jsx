@@ -94,7 +94,7 @@ function Thumb({ lrn, slide }) {
 
 // 資料のページの縦横比（4:3・16:9 など）は、読み込んだ画像の大きさから決める。決まるまでは前のページの比率
 const ratioCache = new Map();
-function Page({ lrn, slide, course, lesson, index, total, lastRatio, onRatio }) {
+function Page({ lrn, slide, course, lesson, index, total, lastRatio, onRatio, onNext }) {
   const materialId = slide.kind === "image" ? slide.content?.materialId : "";
   const url = useSlideUrl(lrn, materialId);
   const [ratio, setRatio] = useState(() => ratioCache.get(materialId) || lastRatio || 16 / 9);
@@ -113,7 +113,7 @@ function Page({ lrn, slide, course, lesson, index, total, lastRatio, onRatio }) 
   if (slide.kind === "_practice") return <PracticePage slide={slide} lastRatio={lastRatio} />;
   // クイズは紹介ページと同じ見た目と動き（2026-10-15、exercise/Quiz.jsx）
   if (slide.kind === "quiz" && (slide.interaction?.type === "choice" || slide.interaction?.type === "code")) {
-    return <div className="lsn-frame free ex">{slide.interaction.type === "code" ? <CodeQuiz slide={slide} /> : <ChoiceQuiz slide={slide} />}</div>;
+    return <div className="lsn-frame free ex">{slide.interaction.type === "code" ? <CodeQuiz slide={slide} /> : <ChoiceQuiz slide={slide} onNext={onNext} nextLabel={index < total - 1 ? "次のページへ" : "次のレッスンへ"} />}</div>;
   }
   // 演習やそのほかの版面は、元の部品をそのまま同じ枠の中に
   return (
@@ -221,9 +221,9 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
   // このレッスンに紐づいた演習（最後のページの「演習へ」。2026-10-15 モックの ⑤）
   const linkedDrills = useMemo(() => (ctx.drills || []).filter(d => (d.lessons || []).some(x => x.courseId === course.id && x.lessonId === lesson.id)), [ctx.drills, course.id, lesson.id]);
   const allCleared = linkedDrills.length > 0 && linkedDrills.every(d => d.cleared);
-  // 紐づいた演習が無いレッスンでも、そのコースの単元の演習へ行けるようにする（2026-10-15 ユーザー指定）
-  const topicDrills = useMemo(() => (course.topic ? (ctx.drills || []).filter(d => d.topic === course.topic) : []), [ctx.drills, course.topic]);
-  const drillCount = linkedDrills.length || topicDrills.length;
+  // 紐づいた演習が無いレッスンでは「演習へ」を出さない（2026-12-02 改修表 低 No.9 案A、ユーザー決定）。
+  // 前（2026-10-15）は単元全体の演習の数を出していたが、そのレッスンの数に見えて迷うため。単元の演習は上の「演習一覧」から
+  const drillCount = linkedDrills.length;
 
   useEffect(() => { setI(Math.max(0, slides.findIndex(s => s.id === slideId))); }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { lrn.touchLesson?.(course.id, lesson.id); }, [course.id, lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -309,7 +309,7 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
           </section>
         ) : (
           <section className="lsn-stage" ref={stageRef}>
-            <div className="lsn-fwrap"><Page key={slide.id} lrn={lrn} slide={slide} course={course} lesson={lesson} index={i} total={total} lastRatio={lastRatio} onRatio={setLastRatio} /></div>
+            <div className="lsn-fwrap"><Page key={slide.id} lrn={lrn} slide={slide} course={course} lesson={lesson} index={i} total={total} lastRatio={lastRatio} onRatio={setLastRatio} onNext={next} /></div>
             {caption && <ReadCaption reader={reader} />}
             <CaptionExamples items={slide.content?.examples} />
           </section>
