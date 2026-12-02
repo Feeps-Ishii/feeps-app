@@ -19,8 +19,8 @@ const hours = m => Math.round((Number(m) || 0) / 6) / 10;
 const errText = e => {
   const n = e?.name || "";
   if (n === "AliasExistsException") return "このメールアドレスはもう使われています。";
-  if (n === "CodeMismatchException") return "確認コードがちがいます。";
-  if (n === "ExpiredCodeException") return "確認コードの期限が切れました。送り直してください。";
+  if (n === "CodeMismatchException") return "認証コードがちがいます。";
+  if (n === "ExpiredCodeException") return "認証コードの期限が切れました。送り直してください。";
   if (n === "NotAuthorizedException") return "今のパスワードがちがいます。";
   if (n === "InvalidPasswordException") return "新しいパスワードの条件を満たしていません。";
   if (n === "LimitExceededException" || n === "TooManyRequestsException") return "回数が多すぎます。しばらくしてからお試しください。";
@@ -57,28 +57,38 @@ export default function ProfilePage({ ctx, auth }) {
     catch (er) { setNameMsg({ kind: "ng", text: errText(er) }); } finally { setNameBusy(false); }
   }
 
-  /* メールアドレス：確認（code）・変更（change） */
-  const [mail, setMail] = useState({ open: "", code: "", next: "", busy: false });
+  /* メールアドレス（2026-12-02 モック leafit-profile-mail.html の B）
+     状態：仮のアドレス（発行されたまま。メールは届かない）→「登録する」／未認証 →「認証コードを送る」「別のアドレスにする」／認証済み →「変更する」。
+     ボタンを押すと、ボタンの代わりに枠が開く（① アドレス → ② 認証コード）。閉じるのは「やめる」だけ */
+  const temp = !!auth.issuePrefix && String(auth.email || "").toLowerCase().startsWith(`${String(auth.issuePrefix).toLowerCase()}-`);
+  const mailState = temp ? "temp" : verified ? "ok" : "unver";
+  const [mail, setMail] = useState({ open: "", flow: "", code: "", next: "", sentTo: "", busy: false });
   const [mailMsg, setMailMsg] = useState(null);
   const syncProfile = async () => { await fetchAuthSession({ forceRefresh: true }); await apiPut("/profile/me", {}).catch(() => {}); await reloadAuth?.(); };
-  async function sendCode() {
+  const openAddr = () => { setMail(m => ({ ...m, open: "addr", flow: "addr", next: "", code: "" })); setMailMsg(null); setTimeout(() => document.getElementById("pf-newmail")?.focus(), 30); };
+  const closeMail = () => { setMail(m => ({ ...m, open: "", flow: "", code: "", next: "" })); setMailMsg(null); };
+  async function sendCode(again = false) {
     setMail(m => ({ ...m, busy: true })); setMailMsg(null);
-    try { await sendUserAttributeVerificationCode({ userAttributeKey: "email" }); setMail(m => ({ ...m, open: "code", code: "", busy: false })); setMailMsg({ kind: "ok", text: `${auth.email} に確認コードを送りました。` }); }
-    catch (er) { setMail(m => ({ ...m, busy: false })); setMailMsg({ kind: "ng", text: errText(er) }); }
+    try {
+      await sendUserAttributeVerificationCode({ userAttributeKey: "email" });
+      setMail(m => ({ ...m, open: "code", flow: again ? m.flow : "send", sentTo: auth.email, code: "", busy: false }));
+      if (again) setMailMsg({ kind: "ok", text: `${auth.email} にもう一度送りました。` });
+      setTimeout(() => document.getElementById("pf-code")?.focus(), 30);
+    } catch (er) { setMail(m => ({ ...m, busy: false })); setMailMsg({ kind: "ng", text: errText(er) }); }
   }
   async function confirmCode(e) {
     e.preventDefault();
-    if (!/^\d{6}$/.test(mail.code)) { setMailMsg({ kind: "ng", text: "メールに届いた6けたの数字を入れてください。" }); return; }
+    if (!/^\d{6}$/.test(mail.code)) { setMailMsg({ kind: "ng", text: "6 けたの数字を入れてください。" }); return; }
     setMail(m => ({ ...m, busy: true })); setMailMsg(null);
-    try { await confirmUserAttribute({ userAttributeKey: "email", confirmationCode: mail.code }); await syncProfile(); setMail({ open: "", code: "", next: "", busy: false }); setMailMsg({ kind: "ok", text: "メールアドレスを確認しました。" }); }
+    try { await confirmUserAttribute({ userAttributeKey: "email", confirmationCode: mail.code }); await syncProfile(); setMail({ open: "", flow: "", code: "", next: "", sentTo: "", busy: false }); setMailMsg({ kind: "ok", text: "認証しました。" }); }
     catch (er) { setMail(m => ({ ...m, busy: false })); setMailMsg({ kind: "ng", text: errText(er) }); }
   }
-  // ログイン時のお知らせから来たとき：登録（変更を開く）／確認（コードを送る）の状態で開く（2026-12-01）
+  // ログイン時のお知らせから来たとき：登録（アドレスの枠を開く）／確認（コードを送る）の状態で開く（2026-12-01）
   useEffect(() => {
     let intent = "";
     try { intent = sessionStorage.getItem(PROFILE_INTENT_KEY) || ""; sessionStorage.removeItem(PROFILE_INTENT_KEY); } catch (e) { /* 無くても開ける */ }
     if (!intent || verified) return;
-    if (intent === "change") setMail(m => ({ ...m, open: "change" }));
+    if (intent === "change") openAddr();
     if (intent === "verify") sendCode();
     setTimeout(() => document.getElementById("pf-h-mail")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -91,8 +101,8 @@ export default function ProfilePage({ ctx, auth }) {
     try {
       await updateUserAttributes({ userAttributes: { email: m2 } });
       await syncProfile();
-      setMail({ open: "code", code: "", next: "", busy: false });
-      setMailMsg({ kind: "ok", text: `${m2} に確認コードを送りました。次のログインから、このメールアドレスを使います。` });
+      setMail(m => ({ ...m, open: "code", sentTo: m2, code: "", busy: false }));
+      setTimeout(() => document.getElementById("pf-code")?.focus(), 30);
     } catch (er) { setMail(m => ({ ...m, busy: false })); setMailMsg({ kind: "ng", text: errText(er) }); }
   }
 
@@ -152,33 +162,51 @@ export default function ProfilePage({ ctx, auth }) {
 
           <section className="pf-card" aria-labelledby="pf-h-mail">
             <h2 id="pf-h-mail"><span className="ic"><Ic id="mail" /></span>メールアドレス
-              <span className="r">{verified ? <span className="pf-chip ok"><Ic id="check" />確認済み</span> : <span className="pf-chip warn">未確認</span>}</span></h2>
-            <div className="pf-mail">
+              <span className="r">{mailState === "temp" ? <span className="pf-chip temp">仮のアドレス</span> : mailState === "ok" ? <span className="pf-chip ok"><Ic id="check" />認証済み</span> : <span className="pf-chip warn">未認証</span>}</span></h2>
+            <div className={`pf-mail ${mailState === "temp" ? "temp" : ""}`}>
               <span className="addr">{auth.email}</span>
-              {!verified && <button type="button" className="btn lime" disabled={mail.busy} onClick={sendCode}>確認する</button>}
-              <button type="button" className="btn ghost" disabled={mail.busy} onClick={() => { setMail(m => ({ ...m, open: m.open === "change" ? "" : "change" })); setMailMsg(null); }}>変更する</button>
+              {mailState === "temp" && <span className="pf-mail-tag">メールは届きません</span>}
             </div>
-            <p className="pf-hint">ログインに使います</p>
-            {mail.open === "code" && (
-              <form onSubmit={confirmCode} className="pf-sub">
-                <label className="pf-field"><span>{auth.email} に届いた確認コード</span><input id="pf-code" className="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" value={mail.code} onChange={e => setMail(m => ({ ...m, code: e.target.value.replace(/\D/g, "").slice(0, 6) }))} /></label>
-                <div className="pf-row end">
-                  <button type="button" className="btn ghost" disabled={mail.busy} onClick={sendCode}>送り直す</button>
-                  <button type="button" className="btn ghost" disabled={mail.busy} onClick={() => setMail(m => ({ ...m, open: "" }))}>やめる</button>
-                  <button type="submit" className="btn" disabled={mail.busy}>{mail.busy ? "確かめています…" : "確認する"}</button>
-                </div>
-              </form>
+            {!mail.open && (
+              <div className="pf-acts">
+                {mailState === "temp" && <button type="button" className="btn lime" disabled={mail.busy} onClick={openAddr}>メールアドレスを登録する</button>}
+                {mailState === "unver" && <>
+                  <button type="button" className="btn lime" disabled={mail.busy} onClick={() => sendCode()}>{mail.busy ? "送っています…" : "認証コードを送る"}</button>
+                  <button type="button" className="btn ghost" disabled={mail.busy} onClick={openAddr}>別のアドレスにする</button>
+                </>}
+                {mailState === "ok" && <button type="button" className="btn ghost" disabled={mail.busy} onClick={openAddr}>メールアドレスを変更する</button>}
+              </div>
             )}
-            {mail.open === "change" && (
-              <form onSubmit={changeMail} className="pf-sub">
-                <label className="pf-field"><span>新しいメールアドレス</span><input id="pf-newmail" type="email" autoComplete="email" placeholder="name@example.co.jp" value={mail.next} onChange={e => setMail(m => ({ ...m, next: e.target.value }))} /></label>
-                <div className="pf-row end">
-                  <button type="button" className="btn ghost" disabled={mail.busy} onClick={() => setMail(m => ({ ...m, open: "" }))}>やめる</button>
-                  <button type="submit" className="btn" disabled={mail.busy}>{mail.busy ? "送っています…" : "確認コードを送る"}</button>
-                </div>
+            {mail.open && (
+              <form onSubmit={mail.open === "addr" ? changeMail : confirmCode} className="pf-flow">
+                {mail.flow === "addr" && (
+                  <div className="pf-steps" aria-hidden="true">
+                    <span className={`s ${mail.open === "addr" ? "on" : "did"}`}><span className="n">{mail.open === "addr" ? "1" : "✓"}</span>{mailState === "temp" ? "アドレス" : "新しいアドレス"}</span>
+                    <span className="bar" />
+                    <span className={`s ${mail.open === "code" ? "on" : ""}`}><span className="n">2</span>認証コード</span>
+                  </div>
+                )}
+                {mail.open === "addr" ? <>
+                  <label className="pf-field"><span>{mailState === "temp" ? "メールアドレス" : "新しいメールアドレス"}</span><input id="pf-newmail" type="email" autoComplete="email" placeholder="name@example.co.jp" value={mail.next} onChange={e => setMail(m => ({ ...m, next: e.target.value }))} /></label>
+                  <div className="pf-row">
+                    <button type="button" className="btn ghost" disabled={mail.busy} onClick={closeMail}>やめる</button>
+                    <span className="sp" />
+                    <button type="submit" className="btn dark" disabled={mail.busy}>{mail.busy ? "送っています…" : "認証コードを送る"}</button>
+                  </div>
+                </> : <>
+                  <label className="pf-field"><span><span className="mono">{mail.sentTo || auth.email}</span> に届いた 6 けたのコード</span><input id="pf-code" className="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={mail.code} onChange={e => setMail(m => ({ ...m, code: e.target.value.replace(/\D/g, "").slice(0, 6) }))} /></label>
+                  <div className="pf-row">
+                    <button type="button" className="pf-link" disabled={mail.busy} onClick={() => sendCode(true)}>送り直す</button>
+                    {mail.flow === "addr" && <button type="button" className="pf-link" disabled={mail.busy} onClick={() => { setMail(m => ({ ...m, open: "addr", next: m.sentTo, code: "" })); setMailMsg(null); }}>アドレスを直す</button>}
+                    <span className="sp" />
+                    <button type="button" className="btn ghost" disabled={mail.busy} onClick={closeMail}>やめる</button>
+                    <button type="submit" className="btn dark" disabled={mail.busy}>{mail.busy ? "確かめています…" : "認証する"}</button>
+                  </div>
+                </>}
               </form>
             )}
             <Msg m={mailMsg} />
+            <p className="pf-hint">ログインに使います</p>
           </section>
 
           <section className="pf-card" aria-labelledby="pf-h-pw">
@@ -186,8 +214,8 @@ export default function ProfilePage({ ctx, auth }) {
             {!verified && (
               <div className="pf-warn">
                 <span className="k">!</span>
-                <p>メールアドレスが未確認のため、パスワードを忘れたときに再設定できません。</p>
-                <button type="button" className="btn lime" disabled={mail.busy} onClick={() => { sendCode(); document.getElementById("pf-h-mail")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>メールアドレスを確認する</button>
+                <p>{mailState === "temp" ? "メールアドレスが仮のままのため" : "メールアドレスが未認証のため"}、パスワードを忘れたときに再設定できません。</p>
+                <button type="button" className="btn lime" disabled={mail.busy} onClick={() => { if (mailState === "temp") openAddr(); else sendCode(); document.getElementById("pf-h-mail")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}>{mailState === "temp" ? "メールアドレスを登録する" : "認証コードを送る"}</button>
               </div>
             )}
             <form onSubmit={savePw} className="pf-form">

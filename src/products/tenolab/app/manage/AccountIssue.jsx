@@ -6,7 +6,7 @@ import { makePassword } from "../../../../utils/common/password.js";
 import "./accountIssue.css";
 
 /* アカウントを発行する（管理者のみ。2026-10-16、モック devhub-account-issue.html）
-   #/manage/accounts[/{companyId}]
+   #/manage/accounts/new|{companyId}（2026-12-02 から。#/manage/accounts はアカウント管理＝AccountManage.jsx）
    依頼（ざっくりした文）→ 案（企業・人数・受講枠・ID・使い始め・確かめること。AI が読み取り、直せる）→ 一覧 → 発行 → お客さま向け Excel。
    ログインIDは {頭}-001@{ドメイン}（メールは届かない）。本人は初回ログインでパスワード、次に名前とメールアドレスを登録する。
    2026-11-30：AI を使わず「自分で入力する」、ドメイン（初期値 leafit.co.jp）とログインIDを一覧で直せる。

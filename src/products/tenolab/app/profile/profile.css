@@ -29,6 +29,27 @@
 .tl-course .pf-chip.ok { background: #E5F4EA; color: #1F8A52; }
 .tl-course .pf-mail { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: #F7FAF6; border: 1px solid var(--line); }
 .tl-course .pf-mail .addr { font-family: var(--mono); font-size: 14.5px; word-break: break-all; flex: 1; min-width: 0; }
+/* メールアドレスの登録・認証（2026-12-02、モック leafit-profile-mail.html の B） */
+.tl-course .pf-chip.temp { background: #FBEAE7; color: #B4483D; }
+.tl-course .pf-mail.temp .addr { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(180, 72, 61, .45); }
+.tl-course .pf-mail-tag { font-size: 11.5px; font-weight: 700; color: #B4483D; white-space: nowrap; }
+.tl-course .pf-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.tl-course .pf .btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tl-course .pf-flow { display: grid; gap: 14px; border: 1.5px solid #CFE6D3; background: #FBFDF9; border-radius: 16px; padding: 16px; }
+.tl-course .pf-flow .pf-field input { background: #fff; }
+.tl-course .pf-flow .pf-field input.code { font-size: 18px; text-align: center; letter-spacing: .35em; }
+.tl-course .pf-flow .pf-field .mono { font-family: var(--mono); font-weight: 600; color: var(--ink); }
+.tl-course .pf-row .sp { flex: 1; }
+.tl-course .pf-steps { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.tl-course .pf-steps .s { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tl-course .pf-steps .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; border: 1.5px solid #CDD8CF; background: #fff; font-family: var(--mono); }
+.tl-course .pf-steps .s.on { color: var(--ink); }
+.tl-course .pf-steps .s.on .n { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tl-course .pf-steps .s.did .n { background: #2E9A5E; border-color: #2E9A5E; color: #fff; }
+.tl-course .pf-steps .bar { flex: 1; height: 1.5px; background: #CDD8CF; min-width: 14px; }
+.tl-course .pf-link { background: none; border: 0; padding: 0; color: #2E9A5E; font-weight: 700; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.tl-course .pf-link[disabled] { opacity: .45; cursor: not-allowed; }
+@media (prefers-reduced-motion: no-preference) { .tl-course .pf-flow { animation: pfopen .18s ease-out; } @keyframes pfopen { from { opacity: 0; transform: translateY(-4px); } } }
 .tl-course .pf-warn { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 14px 16px; border-radius: 14px; background: #FFF7E6; border: 1px solid #F0D9A6; }
 .tl-course .pf-warn .k { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #B7791F; display: grid; place-items: center; flex: none; font-weight: 900; }
 .tl-course .pf-warn p { margin: 0; flex: 1; min-width: 200px; font-size: 14px; font-weight: 700; color: #6F4A0E; line-height: 1.55; }
