@@ -45,20 +45,38 @@ export default function ExerciseBench(props) {
   return props.slide.kind === "web_run" ? <WebBench {...props} /> : <JavaBench {...props} />;
 }
 
+// 手順の 1 行：先頭の「10行目」は小さく、<h1> のようなタグと `…` で囲んだところはコードの見た目に（2026-12-02 改修案 No.11）
+function StepText({ text }) {
+  const m = String(text).match(/^(\d+\s*行目)\s*(.*)$/s);
+  const body = m ? m[2] : String(text);
+  const parts = body.split(/(<\/?[a-zA-Z][^<>]*>|`[^`]+`)/g);
+  return <span>{m && <span className="ln">{m[1]}</span>}{m && " "}{parts.map((p, k) => (k % 2 ? <code key={k}>{p.replace(/^`|`$/g, "")}</code> : <React.Fragment key={k}>{p}</React.Fragment>))}</span>;
+}
+
+// 課題の欄。教材に goal（ねらい）・steps（やること）があれば分けて出す。無ければ今までどおり task の 1 文
 function TaskCard({ slide, content, lang, checks, focus }) {
   const [open, setOpen] = useState(!focus);
   useEffect(() => { setOpen(!focus); }, [focus]);
+  const steps = Array.isArray(content.steps) ? content.steps.filter(s => String(s || "").trim()) : [];
+  const goal = String(content.goal || "").trim();
   const text = content.task || content.intro;
+  const has = steps.length > 0 || !!goal || !!text;
+  const done = checks.length > 0 && checks.every(c => c.st === "ok");
   return (
     <section className={`xb-task ${lang.key} ${open ? "" : "min"}`}>
       <div className="tt"><span className="lang"><i />{lang.name}</span><h1>{slide.title}</h1>{content.minutes ? <span className="chip">約{content.minutes}分</span> : null}
-        {text && <button type="button" className="xb-more" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? "課題をたたむ" : "課題を見る"}</button>}</div>
-      {text && open && <p>{text}</p>}
+        {has && <button type="button" className="xb-more" aria-expanded={open} onClick={() => setOpen(v => !v)}>{open ? "課題をたたむ" : "課題を見る"}</button>}</div>
+      {open && (goal || steps.length > 0) ? <>
+        {goal && <div className="xb-goal"><b>ねらい</b><span>{goal}</span></div>}
+        {steps.length > 0 && <ol className={`xb-steps ${done ? "done" : ""}`}>{steps.map((s, k) => <li key={k}><i>{k + 1}</i><StepText text={s} /></li>)}</ol>}
+      </> : text && open && <p>{text}</p>}
       {checks.length > 0 && (
         <div className="xb-checks" aria-label="確かめること">
+          {(goal || steps.length > 0) && <b className="xb-checks-h">できたら</b>}
           {checks.map((c, k) => <span key={k} className={c.st || ""}><i>{c.st === "ok" ? "✓" : c.st === "ng" ? "!" : ""}</i>{c.t}</span>)}
         </div>
       )}
+      {open && <div className="xb-safe"><span>保存されません</span><span>こわれても「最初に戻す」で元どおり</span></div>}
     </section>
   );
 }
@@ -90,9 +108,13 @@ function JavaBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
 
   const diagnostic = useMemo(() => (result && !result.compiled ? parseJavacError(result.compileError) : null), [result]);
   useEffect(() => { if (diagnostic?.file && diagnostic.file !== openFile) setOpenFile(diagnostic.file); }, [diagnostic]); // eslint-disable-line react-hooks/exhaustive-deps
-  const expect = String(content.expect || "").trim();
+  // content.change：サンプルを書き換えて試すページ。「期待どおり」ではなく「最初の出力から変わった」で見る（2026-12-02 改修案 No.11）
+  const change = content.change === true;
+  const expect = change ? "" : String(content.expect || "").trim();
+  const first = String(content.expect || "").trim();
   const stdout = String(result?.stdout || "").trim();
-  const passed = Boolean(result?.compiled && !result.timedOut && result.exitCode === 0 && (!expect || stdout === expect));
+  const changedOk = first ? stdout !== first : source.trim() !== String(content.source || "").trim();
+  const passed = Boolean(result?.compiled && !result.timedOut && result.exitCode === 0 && (change ? changedOk : !expect || stdout === expect));
   const output = result ? (result.compiled ? [result.stdout, result.stderr].filter(Boolean).join("\n") : result.compileError || "") : "";
 
   // 右のAIチャットに「いまのコードと結果」を渡す
@@ -109,7 +131,8 @@ function JavaBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
       if (res?.timedOut && res?.retryable) res = await apiPost("/learning/exercises/java/run", payload);
       if (!alive.current) return;
       setResult(res); setTab("out");
-      const ok = Boolean(res?.compiled && !res.timedOut && res.exitCode === 0 && (!expect || String(res.stdout || "").trim() === expect));
+      const out = String(res?.stdout || "").trim();
+      const ok = Boolean(res?.compiled && !res.timedOut && res.exitCode === 0 && (change ? (first ? out !== first : source.trim() !== String(content.source || "").trim()) : !expect || out === expect));
       if (lrn?.submitExercise) lrn.submitExercise({ courseId: course.id, lessonId: lesson.id, slideId: slide.id, kind: "code_run", submittedAnswer: source, isCorrect: ok }).catch(() => {});
     } catch (e) {
       if (alive.current) setErr(e?.errorMessage || "コードを実行できませんでした。時間をおいてお試しください。");
@@ -119,7 +142,8 @@ function JavaBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
 
   const checks = [
     { t: "コンパイルできる", st: !result ? "" : result.compiled ? "ok" : "ng" },
-    ...(expect ? [{ t: "出力が期待どおり", st: !result ? "" : passed ? "ok" : "ng" }] : [{ t: "最後まで動く", st: !result ? "" : passed ? "ok" : "ng" }]),
+    ...(change ? [{ t: "出力が最初と変わった", st: !result ? "" : passed ? "ok" : "ng" }]
+      : expect ? [{ t: "出力が期待どおり", st: !result ? "" : passed ? "ok" : "ng" }] : [{ t: "最後まで動く", st: !result ? "" : passed ? "ok" : "ng" }]),
   ];
   const editing = openFile === mainName;
   const fileText = editing ? source : extra.find(f => f.name === openFile)?.content || "";
@@ -161,7 +185,7 @@ function JavaBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
                 {result && !result.compiled && <><span className="pr">$ javac {mainName}{"\n"}</span><span className="e">{result.compileError}</span></>}
                 {result?.compiled && <><span className="pr">$ java {mainName}{"\n"}</span><span className={passed ? "g" : ""}>{result.stdout}</span>{result.stderr ? <span className="e">{"\n"}{result.stderr}</span> : null}{result.message ? `\n${result.message}` : ""}</>}
                 {result && !passed && (
-                  <div><button type="button" className="xb-askai" onClick={() => onAsk?.(result.compiled ? "出力が期待どおりにならない理由は？" : `${diagnostic?.line ? `${diagnostic.line}行目の` : ""}エラーの意味は？`)}>AIに聞く ↗</button></div>
+                  <div><button type="button" className="xb-askai" onClick={() => onAsk?.(result.compiled ? (change ? "出力が変わらないのはなぜ？" : "出力が期待どおりにならない理由は？") : `${diagnostic?.line ? `${diagnostic.line}行目の` : ""}エラーの意味は？`)}>AIに聞く ↗</button></div>
                 )}
               </div>
             )}
@@ -195,7 +219,7 @@ function WebBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
     const doc = frame.current?.contentDocument;
     if (!doc) return;
     setTitle(String(doc.title || ""));
-    const next = runWebChecks(checks, { doc, narrowDoc: needsNarrow ? narrow.current?.contentDocument : doc, files });
+    const next = runWebChecks(checks, { doc, narrowDoc: needsNarrow ? narrow.current?.contentDocument : doc, files, startFiles: start });
     setResults(next);
     if (next.length && next.every(r => r.ok) && !sent.current && lrn?.submitExercise) {
       sent.current = true;
@@ -257,6 +281,7 @@ function JsBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
   const [results, setResults] = useState([]);
   const [running, setRunning] = useState(false);
   const [ran, setRan] = useState(false);
+  const [byUser, setByUser] = useState(false); // 開いたときの自動の実行では「!」を出さない（2026-12-02）
   const [caret, setCaret] = useState({ line: 1, col: 1 });
   const frame = useRef(null), token = useRef(""), sent = useRef(false), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
@@ -275,9 +300,10 @@ function JsBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
     return () => window.removeEventListener("message", on);
   }, [offset]);
 
-  async function run() {
+  async function run(auto) {
     if (running) return;
     setRunning(true); setLogs([]);
+    if (auto !== true) setByUser(true);
     token.current = `pv-${Date.now()}`;
     if (frame.current) frame.current.srcdoc = buildJsDocument({ html: files["index.html"], js: files["script.js"], token: token.current });
     try {
@@ -293,7 +319,7 @@ function JsBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
     } finally { if (alive.current) setRunning(false); }
   }
   // 開いたら一度動かす（サンプルはそのまま結果が見える）
-  useEffect(() => { const t = setTimeout(run, 200); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => run(true), 200); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const done = results.length > 0 && results.every(r => r.ok);
   const errLog = logs.find(l => l.t === "error");
@@ -303,10 +329,10 @@ function JsBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
   }, [files, output, ran]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const update = v => setFiles(p => ({ ...p, [openFile]: v }));
-  const reset = () => { setFiles({ "script.js": content.js || "", "index.html": content.html || "" }); setResults([]); setRan(false); sent.current = false; };
+  const reset = () => { setFiles({ "script.js": content.js || "", "index.html": content.html || "" }); setResults([]); setRan(false); setByUser(false); sent.current = false; };
   return (
     <div className="xb">
-      <TaskCard focus={focus} slide={slide} content={content} lang={lang} checks={(results.length ? results : checks.map(c => ({ label: c.label }))).map(r => ({ t: r.label, st: !ran ? "" : r.ok ? "ok" : "ng" }))} />
+      <TaskCard focus={focus} slide={slide} content={content} lang={lang} checks={(results.length ? results : checks.map(c => ({ label: c.label }))).map(r => ({ t: r.label, st: !ran ? "" : r.ok ? "ok" : byUser ? "ng" : "" }))} />
       <section className="xb-ws web js">
         <div className="xb-wbar">
           {names.map(n => <button key={n} type="button" className={`ftab ${n.endsWith(".html") ? "html" : "js"}`} aria-selected={openFile === n} onClick={() => setOpenFile(n)}><i />{n}</button>)}
@@ -332,7 +358,7 @@ function JsBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
           <div className="term">
             {!logs.length && <span className="pr">{ran ? "（出力なし）" : "▶ 実行 で動かします"}</span>}
             {logs.map((l, k) => <div key={k} className={l.t === "error" ? "e" : l.t === "alert" ? "a" : ""}>{l.t === "alert" ? "⚠ alert: " : l.t === "error" ? "✕ " : "› "}{l.s}{l.line ? `（${l.line}行目）` : ""}</div>)}
-            {ran && !done && checks.length > 0 && (
+            {ran && byUser && !done && checks.length > 0 && (
               <div><button type="button" className="xb-askai" onClick={() => onAsk?.(errLog ? `${errLog.line ? `${errLog.line}行目の` : ""}エラーの意味は？` : "思ったとおりに動かないのはなぜ？")}>AIに聞く ↗</button></div>
             )}
           </div>
@@ -360,6 +386,7 @@ function SqlBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
   const [stamp, setStamp] = useState(0);
   const [ranCode, setRanCode] = useState("");
   const [caret, setCaret] = useState({ line: 1, col: 1 });
+  const [byUser, setByUser] = useState(false); // 開いたときの自動の実行では「!」を出さない（2026-12-02）
   const sent = useRef(false), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const checks = useMemo(() => {
@@ -369,9 +396,10 @@ function SqlBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
   const tables = useSqlTables(setup, ranCode, stamp);
   const words = useMemo(() => sqlWords(tables), [tables]);
 
-  async function run() {
+  async function run(auto) {
     if (running) return;
     setRunning(true);
+    if (auto !== true) setByUser(true);
     try {
       const r = await runSqlChecks({ setup, code, answer: content.answerSql || "", checks });
       if (!alive.current) return;
@@ -386,13 +414,15 @@ function SqlBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
   // サンプル（はじめのSQLがそのまま答え）は開いたら一度動かす。穴あきの演習はエラーになるので動かさない
   useEffect(() => {
     if (String(content.sql || "").trim() !== String(content.answerSql || content.sql || "").trim()) return undefined;
-    const t = setTimeout(run, 150);
+    const t = setTimeout(() => run(true), 150);
     return () => clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // 期待する結果：確かめることに答え（answer）があればそれ（サンプルで「書き換えたあと」を見せる）、無ければ answerSql
+  const expectSql = checks[0]?.answer || content.answerSql || "";
   useEffect(() => {
-    if (!content.answerSql || checks[0]?.query) return;
-    querySet(setup, content.answerSql).then(r => { if (alive.current) setExpected(r.set); }).catch(() => {});
-  }, [content.answerSql, setup]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!expectSql || checks[0]?.query) return;
+    querySet(setup, expectSql).then(r => { if (alive.current) setExpected(r.set); }).catch(() => {});
+  }, [expectSql, setup]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const ran = !!res;
   const done = ran && checks.length > 0 && res.results.every(r => r.ok);
@@ -401,11 +431,11 @@ function SqlBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
   useEffect(() => {
     onContext?.({ language: "sql", source: code, output, compiled: !res?.error, hasResult: ran });
   }, [code, output, ran]); // eslint-disable-line react-hooks/exhaustive-deps
-  const reset = () => { setCode(content.sql || ""); setRes(null); setRanCode(""); setStamp(x => x + 1); sent.current = false; };
+  const reset = () => { setCode(content.sql || ""); setRes(null); setRanCode(""); setStamp(x => x + 1); setByUser(false); sent.current = false; };
 
   return (
     <div className="xb">
-      <TaskCard focus={focus} slide={slide} content={content} lang={lang} checks={checks.map((c, k) => ({ t: c.label, st: !ran ? "" : res.results[k]?.ok ? "ok" : "ng" }))} />
+      <TaskCard focus={focus} slide={slide} content={content} lang={lang} checks={checks.map((c, k) => ({ t: c.label, st: !ran ? "" : res.results[k]?.ok ? "ok" : byUser ? "ng" : "" }))} />
       <section className="xb-ws sql">
         <div className="xb-wbar">
           <button type="button" className="ftab sql" aria-selected="true"><i />query.sql</button>
@@ -430,7 +460,7 @@ function SqlBench({ slide, lrn, course, lesson, onContext, onAsk, focus }) {
               {res?.error && <div className="e">✕ {res.error}</div>}
               {ran && !res.error && !res.set && <span className="pr">（結果を返さない文だけを実行しました。右のテーブルで中身を見られます）</span>}
               {ran && !res.error && res.set && !res.set.values.length && <span className="pr">（0行）</span>}
-              {ran && !done && checks.length > 0 && (
+              {ran && byUser && !done && checks.length > 0 && (
                 <div><button type="button" className="xb-askai" onClick={() => onAsk?.(res.error ? "このエラーの意味は？" : "期待する結果にならない理由は？")}>AIに聞く ↗</button></div>
               )}
             </div>

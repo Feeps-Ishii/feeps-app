@@ -8,7 +8,20 @@
 .xb-task.web .lang i { background: var(--xb-web); }
 .xb-task h1 { font-size: 19px; font-weight: 700; margin: 0; line-height: 1.4; }
 .xb-task p { margin: 0; color: var(--ink2); font-size: 14.5px; line-height: 1.75; white-space: pre-wrap; }
-.xb-checks { display: flex; flex-wrap: wrap; gap: 6px; }
+.xb-checks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* ねらい・やること・できたら（2026-12-02 改修案 No.11、モック leafit-kaishu-high.html） */
+.xb-goal { display: flex; gap: 8px; align-items: baseline; font-size: 14px; line-height: 1.6; }
+.xb-goal b { font-size: 11.5px; letter-spacing: .06em; color: #fff; background: #2E9A5E; border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+.tr-goal { font-size: 11.5px; letter-spacing: .06em; color: #fff; background: #2E9A5E; border-radius: 6px; padding: 1px 8px; margin-right: 8px; white-space: nowrap; font-weight: 700; }
+.xb-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.xb-steps li { display: flex; gap: 10px; align-items: baseline; font-size: 14px; line-height: 1.6; color: var(--ink); }
+.xb-steps li > i { font-style: normal; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff; font-family: var(--mono); font-size: 11.5px; font-weight: 700; display: grid; place-items: center; transform: translateY(3px); }
+.xb-steps.done li > i { background: var(--mint, #11966F); }
+.xb-steps code { font-family: var(--mono); font-size: 12.5px; background: var(--soft, #EEF4EC); border-radius: 5px; padding: 0 5px; }
+.xb-steps .ln { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.xb-checks-h { font-size: 11.5px; color: var(--muted); letter-spacing: .06em; margin-right: 2px; }
+.xb-safe { display: flex; gap: 6px; flex-wrap: wrap; }
+.xb-safe span { font-size: 12px; color: var(--ink2); background: var(--soft, #EEF4EC); border-radius: 999px; padding: 2px 10px; }
 .xb-checks span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px 2px 6px; background: var(--card); }
 .xb-checks span i { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #C4C9D2; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; flex: none; }
 .xb-checks span.ok { border-color: #9BD8C1; background: var(--mint-soft, #E3F5EE); }

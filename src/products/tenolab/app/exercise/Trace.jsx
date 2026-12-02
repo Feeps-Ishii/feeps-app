@@ -81,7 +81,7 @@ export default function JsTraceSample({ slide, onEdit, onFail }) {
 
   return (
     <div className="tr">
-      {content.task && <p className="tr-task">{content.task}</p>}
+      {content.goal ? <p className="tr-task"><b className="tr-goal">ねらい</b>{content.goal}</p> : content.task && <p className="tr-task">{content.task}</p>}
       <div className="tr-two">
         <div className="tr-ed">
           <div className="tr-tabs">

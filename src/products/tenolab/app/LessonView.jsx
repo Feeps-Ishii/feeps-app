@@ -39,7 +39,9 @@ function withPracticeBreaks(real) {
         const cquiz = run.filter(x => x.kind === "quiz" && x.interaction?.type === "code").length;
         const quiz = run.length - code - cquiz;
         const minutes = run.reduce((m, x) => m + (Number(x.content?.minutes) || (BENCH_KINDS.has(x.kind) ? 3 : 1)), 0);
-        const b = { id: `_practice${breaks.length + 1}`, kind: "_practice", navLabel: "演習", chatSlide: s, items: [code && ["▶", "コードを動かす", code], cquiz && ["?", "コードのクイズ", cquiz], quiz && ["✓", "確認クイズ", quiz]].filter(Boolean), minutes };
+        // 次に来るページの名前と流れ（2026-12-02 改修案 No.10。名前は「練習」にして、上のタブ「試す（演習）」と分ける）
+        const next = run.map(x => ({ id: x.id, kind: x.kind, title: x.title || x.navLabel || "", minutes: Number(x.content?.minutes) || (BENCH_KINDS.has(x.kind) ? 3 : 1) }));
+        const b = { id: `_practice${breaks.length + 1}`, kind: "_practice", navLabel: "練習", chatSlide: s, items: [code && ["▶", "コードを動かす", code], cquiz && ["?", "コードのクイズ", cquiz], quiz && ["✓", "確認クイズ", quiz]].filter(Boolean), next, bench: code > 0, minutes };
         breaks.push(b);
         out.push(b);
       }
@@ -129,15 +131,33 @@ function TitlePage({ lrn, slide, lastRatio }) {
   );
 }
 
-// 演習に入る前の切れ目：暗い地に黄色（コースの表紙と同じ色合い）
+// 練習に入る前の切れ目：暗い地に黄色（コースの表紙と同じ色合い）。
+// 2026-12-02 改修案 No.10（モック leafit-kaishu-high.html）：次のページの名前と流れを出す。保存されないこと・上のタブの演習とは別であることも
+const FLOW = {
+  web_run: ["左のコードを書き換える", "右の表示が変わる", "✓ がそろえば完了"],
+  code_run: ["コードを書く", "▶ 実行で結果を見る", "✓ がそろえば完了"],
+  js_run: ["コードを書く", "▶ 実行で結果を見る", "✓ がそろえば完了"],
+  sql_run: ["SQL を書く", "▶ 実行で結果を見る", "✓ がそろえば完了"],
+};
 function PracticePage({ slide, lastRatio }) {
+  const next = (slide.next || []).slice(0, 3);
+  const more = (slide.next || []).length - next.length;
+  const flow = FLOW[next.find(x => FLOW[x.kind])?.kind] || ["選んで答える", "その場で答え合わせ"];
   return (
     <div className="lsn-frame lsn-practice" style={{ "--r": lastRatio || 16 / 9 }}>
       <span className="no">PRACTICE{slide.of > 1 ? ` ・ ${slide.no} / ${slide.of}` : ""}</span>
-      <h2>ここから<br />手を動かします</h2>
+      <h2>練習してみましょう。</h2>
+      <p className="sub">次のページに移動し、指示に従って操作してください。</p>
       <i className="rule" aria-hidden="true" />
-      <ul>{slide.items.map(([ic, label, n]) => <li key={label}><i>{ic}</i>{label}<em>{n}{label.includes("クイズ") ? "問" : "つ"}</em></li>)}</ul>
-      <span className="time">約 {slide.minutes}分</span>
+      <div className="nx">
+        {next.map((x, k) => (
+          <div key={x.id} className="t"><i>{k === 0 ? "次のページ" : `${k + 1}`}</i>{x.title}<em>約 {x.minutes}分</em></div>
+        ))}
+        {more > 0 && <div className="t more">ほか {more} つ</div>}
+        <div className="flow">{flow.map((f, k) => <React.Fragment key={f}>{k > 0 && <span aria-hidden="true">→</span>}<b>{f}</b></React.Fragment>)}</div>
+      </div>
+      {slide.bench && <div className="safe"><span>保存されません</span><span>「最初に戻す」で元どおり</span></div>}
+      <div className="tabnote">上のタブの <b>試す（演習）</b> とは別です</div>
       <span className="big" aria-hidden="true">&lt;/&gt;</span>
     </div>
   );

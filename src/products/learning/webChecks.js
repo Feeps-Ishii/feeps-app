@@ -96,6 +96,25 @@ const RUNNERS = {
     if (!a || !b) return false;
     return b.getBoundingClientRect().top - a.getBoundingClientRect().top > 2;
   },
+  // 最初のコードとくらべて書き換えたか（2026-12-02 改修案 No.11。サンプルを書き換えて試すページ用）。
+  //   selector あり：その要素の文字（attr があればその属性の値）がちがうか
+  //   selector なし：ファイル（file、既定 index.html）の中身がちがうか（空白のちがいは見ない）
+  // 最初の中身は ctx.startFiles（作業台が渡す。無ければ判定できないので未達）
+  changed(check, ctx) {
+    const file = check.file || "index.html";
+    const start = ctx.startFiles?.[file];
+    if (typeof start !== "string") return false;
+    if (!check.selector) {
+      const flat = s => String(s || "").replace(/\s+/g, " ").trim();
+      return flat(ctx.files[file]) !== "" && flat(ctx.files[file]) !== flat(start);
+    }
+    const pick = d => all(d, check.selector).map(n => (check.attr ? n.getAttribute(check.attr) || "" : (n.textContent || "").replace(/\s+/g, " ").trim())).join("\n");
+    if (!all(ctx.doc, check.selector).length) return false;
+    let before = null;
+    try { before = new DOMParser().parseFromString(start, "text/html"); } catch (e) { return false; }
+    const now = pick(ctx.doc);
+    return now.trim() !== "" && now !== pick(before);
+  },
   // 横スクロールが出ていないか。狭い幅で見るときの定番の失敗。
   noOverflow(check, ctx) {
     const doc = ctx.doc;
@@ -105,7 +124,7 @@ const RUNNERS = {
 };
 
 // checks: 教材が書いた宣言の配列
-// ctx:    { doc, narrowDoc, files }
+// ctx:    { doc, narrowDoc, files, startFiles }
 // 返り値: [{ label, why, ok }]
 export function runWebChecks(checks, ctx) {
   return (Array.isArray(checks) ? checks : []).map(check => {
@@ -113,7 +132,7 @@ export function runWebChecks(checks, ctx) {
     const doc = check.at === "narrow" ? ctx.narrowDoc : ctx.doc;
     let ok = false;
     try {
-      ok = Boolean(doc && run && run(check, { doc, files: ctx.files || {} }));
+      ok = Boolean(doc && run && run(check, { doc, files: ctx.files || {}, startFiles: ctx.startFiles }));
     } catch (e) {
       ok = false; // 判定が投げても演習は続けられる方が良い
     }
