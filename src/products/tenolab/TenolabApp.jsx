@@ -23,7 +23,7 @@ import RecordPage from "./app/RecordPage.jsx";
 import ProfilePage from "./app/profile/ProfilePage.jsx";
 import VerifyPrompt from "./app/profile/VerifyPrompt.jsx";
 import { LoadError, Loading, setViewerRole, INDIVIDUAL_OPEN } from "./app/ui.jsx";
-import { softTopic, submitInquiry, useCases, useDrills, useLabProgress, useMe, useTopics, useNotices, markNoticeRead } from "./app/data.js";
+import { softTopic, submitContact, submitInquiry, useCases, useDrills, useLabProgress, useMe, useTopics, useNotices, markNoticeRead } from "./app/data.js";
 import { NoticeDrawer } from "./app/notices/Notices.jsx";
 import { caseModels, courseModels, drillModels } from "./app/model.js";
 import "./app/app.css";
@@ -203,7 +203,7 @@ function EntryHost({ onLoggedIn, loginError }) {
     root.addEventListener("click", onClick, true);
     let destroy = null;
     try {
-      destroy = mountEntry(root, { auth: entryAuth, onLoggedIn: () => loggedIn.current(), submitInquiry, loginError });
+      destroy = mountEntry(root, { auth: entryAuth, onLoggedIn: () => loggedIn.current(), submitInquiry, submitContact, loginError });
     } catch (e) {
       console.error("tenolab entry mount failed", e);
     }

@@ -1601,3 +1601,12 @@ body:has(.tl-entry #login-view:not([hidden])), body:has(.tl-entry #signup-view:n
 .tl-entry #login-view .lside-h .tech{color:#2E9A5E}
 .tl-entry #login-view .lside .demo{border-radius:18px; box-shadow:0 14px 32px rgba(16,36,26,.14)}
 .tl-entry #login-view .done-mark{background:#2E9A5E}
+/* お問い合わせ（2026-12-02）。規約のページの中のフォーム。見た目はお見積りのフォームに合わせる */
+.tl-entry .lg-doc .cform{padding:0; margin-top:6px; gap:16px}
+.tl-entry .cform .ckinds input{width:auto; padding:0; border:0; accent-color:var(--ink)}
+.tl-entry .cform .qf.bad input, .tl-entry .cform .qf.bad textarea{border-color:var(--red)}
+.tl-entry .cform .cquote{justify-self:start; font-size:13.5px; font-weight:700; color:var(--leaf, #2E9A5E)}
+.tl-entry .cform .qagree a{font-weight:700}
+.tl-entry .lg-doc .cdone{padding:8px 0 0}
+.tl-entry .lg-doc .cdone dl{width:100%}
+@media (max-width:640px){ .tl-entry .cform .qrow{grid-template-columns:1fr} }

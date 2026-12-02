@@ -75,7 +75,7 @@ function show(view) {
   if (stage.parentElement !== want) { want.appendChild(stage); if (!REDUCED) runFrom(0); }
   if (view === "login") loginGo("login");
 }
-const VIEW_OF = { "": "lp", login: "login", signup: "signup", business: "business", try: "trial", quote: "quote", terms: "legal", privacy: "legal", tokushoho: "legal" };
+const VIEW_OF = { "": "lp", login: "login", signup: "signup", business: "business", try: "trial", quote: "quote", terms: "legal", privacy: "legal", tokushoho: "legal", contact: "legal" };
 const viewOfHash = () => VIEW_OF[(location.hash || "").replace(/^#\/?/, "").split("/")[0]] || "lp";
 const onHash = () => show(viewOfHash());
 window.addEventListener("hashchange", onHash);
@@ -459,6 +459,45 @@ qform.addEventListener("submit", e => {
     document.getElementById("q-err").textContent = "送れませんでした。通信状況を確かめて、もう一度送ってください。";
   }).finally(() => { sendBtn.removeAttribute("aria-busy"); sendBtn.innerHTML = sendLabel; });
 });
+
+/* ---------- お問い合わせ（2026-12-02）。送ると担当へメールで届く（OPTS.submitContact → POST /tenolab/contact） ---------- */
+const cform = document.getElementById("cform");
+if (cform) {
+  const cq = document.getElementById("c-quote");
+  const syncKind = () => { cq.hidden = cform.elements.kind.value !== "導入・お見積り"; };
+  cform.addEventListener("change", syncKind);
+  cform.addEventListener("submit", e => {
+    e.preventDefault();
+    let firstBad = null;
+    cform.querySelectorAll(".qf[data-req]").forEach(f => {
+      const el = f.querySelector("input,textarea"), v = el.value.trim();
+      let msg = v ? "" : "入力してください";
+      if (!msg && f.dataset.type === "email" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) msg = "メールアドレスの形を確かめてください";
+      f.classList.toggle("bad", !!msg); f.querySelector(".msg").textContent = msg;
+      if (msg && !firstBad) firstBad = el;
+    });
+    const agree = document.getElementById("c-agree").checked, err = document.getElementById("c-err");
+    err.textContent = firstBad ? "入力していない項目があります" : agree ? "" : "プライバシーポリシーへの同意が必要です";
+    if (firstBad) { firstBad.focus(); return; }
+    if (!agree) return;
+    const fd = new FormData(cform);
+    const payload = { kind: fd.get("kind"), name: fd.get("name").trim(), company: fd.get("company").trim(), email: fd.get("email").trim(), message: fd.get("body").trim() };
+    const btn = cform.querySelector('button[type="submit"]'), label = btn.innerHTML;
+    btn.setAttribute("aria-busy", "true"); btn.disabled = true; btn.textContent = "送っています…";
+    Promise.resolve(OPTS.submitContact ? OPTS.submitContact(payload) : null).then(() => {
+      const esc = v => String(v).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      document.getElementById("csummary").innerHTML = [["種類", payload.kind], ["お名前", payload.name], ["会社名", payload.company || "－"], ["メール", payload.email]].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+      cform.hidden = true; document.getElementById("cdone").hidden = false; window.scrollTo({ top: 0 });
+    }).catch(e2 => {
+      err.textContent = e2?.status === 429 ? "短い時間に何度も送られています。しばらくしてからもう一度お送りください。" : "送れませんでした。通信状況を確かめて、もう一度送ってください。";
+    }).finally(() => { btn.removeAttribute("aria-busy"); btn.disabled = false; btn.innerHTML = label; });
+  });
+  document.getElementById("c-again").addEventListener("click", () => {
+    cform.reset(); syncKind(); cform.querySelectorAll(".qf.bad").forEach(f => { f.classList.remove("bad"); f.querySelector(".msg").textContent = ""; });
+    document.getElementById("c-err").textContent = "";
+    cform.hidden = false; document.getElementById("cdone").hidden = true;
+  });
+}
 
 // Google のログイン（2026-10-17、ADR 0028）。Google の画面へ移るので、戻ってきた後はアプリ（TenolabApp）が引き継ぐ
 if (OPTS.auth.googleEnabled) {

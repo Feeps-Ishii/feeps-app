@@ -94,6 +94,8 @@ export const runCaseServlet = (id, body) => apiPost(`/tenolab/cases/${encodeURIC
 export const sendCaseChat = (id, body) => apiPost(`/tenolab/cases/${encodeURIComponent(id)}/chat`, body);
 export const getDrillAnswer = id => apiGet(`/tenolab/drills/${encodeURIComponent(id)}/answer`);
 export const submitInquiry = body => apiPost("/tenolab/inquiries", body);
+// お問い合わせ（2026-12-02）。ログイン不要。担当へメールで届く
+export const submitContact = body => apiPost("/tenolab/contact", body);
 
 /* お知らせ（2026-10-13）。自分に出すもの（公開・期間内・相手・企業）と既読 */
 export function useNotices(enabled) {

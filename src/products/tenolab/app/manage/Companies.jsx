@@ -292,12 +292,43 @@ function Inquiries() {
   const [st, setSt] = useState({ state: "loading", items: [] });
   const load = useCallback(() => {
     setSt(s => ({ ...s, state: "loading" }));
-    admin.inquiries().then(r => setSt({ state: "ready", items: r.items || [] })).catch(() => setSt({ state: "error", items: [] }));
+    admin.inquiries().then(r => setSt({ state: "ready", items: r.items || [], contacts: r.contacts || [] })).catch(() => setSt({ state: "error", items: [] }));
   }, []);
   useEffect(() => { load(); }, [load]);
   if (st.state === "loading") return <p className="muted">読み込んでいます…</p>;
   if (st.state === "error") return <div className="card flat" style={{ padding: 16 }} role="alert">読み込めませんでした。 <button type="button" className="btn ghost" onClick={load}>もう一度</button></div>;
-  if (!st.items.length) return <p className="muted">お見積り依頼はまだありません。</p>;
+  return (
+    <>
+      {st.items.length ? <InquiryTable items={st.items} /> : <p className="muted">お見積り依頼はまだありません。</p>}
+      <h3 style={{ fontSize: 15, margin: "18px 0 8px" }}>お問い合わせ</h3>
+      {st.contacts?.length ? <ContactTable items={st.contacts} /> : <p className="muted">お問い合わせはまだありません。</p>}
+    </>
+  );
+}
+
+// お問い合わせ（2026-12-02）。担当へはメールでも届く
+function ContactTable({ items }) {
+  return (
+    <section className="card flat" style={{ padding: "4px 8px" }}>
+      <div className="tblwrap"><table className="mtbl" style={{ minWidth: 680 }}>
+        <thead><tr><th>受け付け</th><th>種類</th><th>お名前</th><th>内容</th></tr></thead>
+        <tbody>
+          {items.map(x => (
+            <tr key={x.itemKey} style={{ cursor: "default" }}>
+              <td className="num muted" style={{ whiteSpace: "nowrap", fontSize: 12 }}>{fmtTime(x.createdAt)}</td>
+              <td style={{ whiteSpace: "nowrap" }}>{x.kind}</td>
+              <td>{x.name}{x.company && <div className="muted" style={{ fontSize: 12 }}>{x.company}</div>}<div className="muted" style={{ fontSize: 12 }}>{x.email}</div></td>
+              <td style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>{x.message}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table></div>
+    </section>
+  );
+}
+
+function InquiryTable({ items }) {
+  const st = { items };
   return (
     <section className="card flat" style={{ padding: "4px 8px" }}>
       <div className="tblwrap"><table className="mtbl" style={{ minWidth: 680 }}>
