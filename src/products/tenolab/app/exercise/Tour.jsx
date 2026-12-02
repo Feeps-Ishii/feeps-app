@@ -9,7 +9,17 @@ const readSeen = () => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) 
 export const tourSeen = env => readSeen().includes(env);
 const markSeen = env => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...readSeen(), env])])); } catch (e) { /* 覚えられなくても進める */ } };
 
+// 1 つの手順：[光らせる場所, 見出し, 説明, 元に戻す方法（任意）]
 export const TOUR_STEPS = {
+  // レッスンのふつうのページ（2026-12-02 改修案 No.5、モック leafit-kaishu-mid.html）。はじめてレッスンを開いたときに 1 回
+  lesson: [
+    [".lsn-pages", "ページの一覧", "押すと、そのページへ移ります。"],
+    [".lsn-dock", "前へ・次へ", "← → キーでも動かせます。"],
+    [".lsn-dock .listen", "聞く", "下の文を読み上げます。", "もう一度「聞く」で止まる"],
+    [".lsn-dock .ask", "AI に聞く", "このページについて、右で聞けます。", "右上の × で閉じる"],
+    [".lsn-dock .focus", "集中", "一覧と AI を隠して、大きく見ます。", "もう一度「集中」で戻る"],
+    [".lsn-help", "？ 操作の説明", "この案内は、ここからいつでも見られます。"],
+  ],
   "js-trace": [
     [".tr-code", "サンプルのコード", "このあと1行ずつ動かします。いま動かしている行に色が付きます。"],
     [".tr-run.go", "「動きを見る」で動かす", "「1行ずつ」で自分のペースでも進められます。"],
@@ -60,11 +70,14 @@ export function tourEnvOf(slide, isSample) {
   if (slide.kind === "web_run") return "web";
   if (slide.kind === "sql_run") return "sql";
   if (slide.kind === "quiz" && slide.interaction?.type === "code") return "codequiz";
-  return "";
+  return "lesson";
 }
 
+// 画面に出ていない場所（スマホで隠れている一覧など）は飛ばす
+const visible = (root, sel) => { const el = root?.querySelector(sel); return !!el && el.getClientRects().length > 0; };
+
 export default function Tour({ env, root, onClose }) {
-  const steps = (TOUR_STEPS[env] || []).filter(([sel]) => root?.querySelector(sel));
+  const steps = (TOUR_STEPS[env] || []).filter(([sel]) => visible(root, sel));
   const [k, setK] = useState(0);
   const [box, setBox] = useState(null);
   const step = steps[k];
@@ -93,7 +106,8 @@ export default function Tour({ env, root, onClose }) {
   const W = 300, vw = window.innerWidth, vh = window.innerHeight;
   let px = box.x + box.w + 14, py = box.y;
   if (px + W > vw - 12) { px = Math.max(12, Math.min(box.x, vw - W - 12)); py = box.y + box.h + 12; }
-  if (py + 170 > vh - 12) py = Math.max(12, box.y - 182);
+  const popH = step[3] ? 210 : 170; // 「戻す」の行があるぶん高い
+  if (py + popH > vh - 12) py = Math.max(12, box.y - popH - 12);
   const lastStep = k === steps.length - 1;
   return (
     <div className="tl-tour" role="dialog" aria-modal="true" aria-label="操作の説明">
@@ -101,6 +115,7 @@ export default function Tour({ env, root, onClose }) {
       <div className="pop" style={{ left: px, top: py, width: W }}>
         <b>{step[1]}</b>
         <p>{step[2]}</p>
+        {step[3] && <span className="undo"><i>戻す</i>{step[3]}</span>}
         <div className="r">
           <span className="dots" aria-hidden="true">{steps.map((_, i) => <i key={i} className={i === k ? "on" : ""} />)}</span>
           <small>{k + 1} / {steps.length}</small>

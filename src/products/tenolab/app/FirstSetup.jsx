@@ -114,7 +114,18 @@ export default function FirstSetup({ name: initialName, onDone, noCode = false, 
       {step === "form" && (
         <form onSubmit={sendForm} style={{ display: "grid", gap: 12 }}>
           <label className="mfield"><span>お名前</span><input id="fs-name" value={name} onChange={e => setName(e.target.value.slice(0, 40))} autoComplete="name" placeholder="山田 太郎" /></label>
-          <label className="mfield"><span>メールアドレス（次からのログインに使います）</span><input id="fs-email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="name@example.co.jp" /></label>
+          {/* ログインIDが「発行したもの → 入れたアドレス」に変わることを並べて見せる（2026-12-02 改修案 No.3、モック leafit-kaishu-mid.html） */}
+          {!noCode && issued ? <>
+            <div className="mfield"><span>ログインID</span>
+              <div className="fs-idflow">
+                <div className="old"><small>今（発行したもの）</small><b>{issued}</b></div>
+                <span className="ar" aria-hidden="true">→</span>
+                <div className="new"><small>これから</small><b className={email.trim() ? "" : "empty"}>{email.trim() || "下に入れたアドレス"}</b></div>
+              </div>
+            </div>
+            <label className="mfield"><span>メールアドレス</span><input id="fs-email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="name@example.co.jp" /></label>
+            <div className="fs-keep"><span>パスワードは今のまま</span></div>
+          </> : <label className="mfield"><span>メールアドレス（次からのログインに使います）</span><input id="fs-email" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" placeholder="name@example.co.jp" /></label>}
           <div style={ROW}>{skippable && !skipAsk && <span style={{ marginRight: "auto" }}>{skipBox}</span>}<button type="submit" className="btn" disabled={busy}>{busy ? (noCode ? "登録しています…" : "送っています…") : noCode ? "登録する" : "確認コードを送る"}</button></div>
         </form>
       )}
@@ -123,6 +134,7 @@ export default function FirstSetup({ name: initialName, onDone, noCode = false, 
           <p style={{ margin: 0 }}><b>{email}</b> に届いた6けたの数字を入れてください。</p>
           {!name.trim() && <label className="mfield"><span>お名前</span><input id="fs-name2" value={name} onChange={e => setName(e.target.value.slice(0, 40))} autoComplete="name" placeholder="山田 太郎" /></label>}
           <label className="mfield"><span>確認コード</span><input id="fs-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="123456" /></label>
+          <div className="fs-loginas"><small>次からのログインID</small><b>{email}</b></div>
           <div style={ROW}>
             <button type="button" className="btn ghost" disabled={busy} onClick={resend}>コードを送り直す</button>
             <button type="button" className="btn ghost" disabled={busy} onClick={() => { setStep("form"); setCode(""); setSkipAsk(false); setMsg({ kind: "", text: "" }); }}>メールアドレスを直す</button>

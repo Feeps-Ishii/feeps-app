@@ -57,6 +57,21 @@ const labelOf = (s, i) => s?.navLabel || s?.title || `ページ ${i + 1}`;
 const ENT = { "&lt;": "<", "&gt;": ">", "&amp;": "&", "&quot;": '"', "&#39;": "'", "&apos;": "'", "&nbsp;": " " };
 const decode = t => String(t || "").replace(/&(lt|gt|amp|quot|#39|apos|nbsp);/g, m => ENT[m] || m);
 
+// 読み上げ文の下の小さなコードの見本（2026-12-02 改修案 No.12）。教材の content.examples: [{ label, code }]。タグは色を変える
+function CaptionExamples({ items }) {
+  const list = Array.isArray(items) ? items.filter(x => x && String(x.code || "").trim()) : [];
+  if (!list.length) return null;
+  return (
+    <div className="lsn-examples">
+      {list.map((x, k) => (
+        <div key={k}><small>{x.label}</small>
+          <code>{String(x.code).split(/(<\/?[a-zA-Z][^<>]*>)/g).map((p, j) => (j % 2 ? <span key={j} className="t">{p}</span> : <React.Fragment key={j}>{p}</React.Fragment>))}</code>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function useSlideUrl(lrn, materialId) {
   const [url, setUrl] = useState(materialId ? urlCache.get(materialId) || "" : "");
   useEffect(() => {
@@ -194,6 +209,7 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
   const total = slides.length;
   // 初めてのときだけのツアー（画面の種類ごと）。ページが描かれてから出す
   const stageRef = useRef(null);
+  const lsnRef = useRef(null); // 案内で光らせる場所は、ページの一覧・下の帯もふくむ画面全体から探す
   const env = tourEnvOf(slide, isSampleSlide(slide));
   const [tour, setTour] = useState("");
   useEffect(() => {
@@ -267,7 +283,7 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
   const askFromBench = q => { setChatOpen(true); setFocus(false); setTimeout(() => chatAsk.current?.(q), 0); };
 
   return (
-    <div className={`lsn ${reader.shown ? (reader.folded ? "reading-folded" : "reading") : ""}`}>
+    <div ref={lsnRef} className={`lsn ${reader.shown ? (reader.folded ? "reading-folded" : "reading") : ""}`}>
       <div className="lsn-head">
         <button type="button" className="back" onClick={() => go(`#/courses/${encodeURIComponent(course.id)}`)}>← {course.title}</button>
         <label className="lsn-sel"><span className="chip">LESSON {li + 1}</span>
@@ -295,6 +311,7 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
           <section className="lsn-stage" ref={stageRef}>
             <div className="lsn-fwrap"><Page key={slide.id} lrn={lrn} slide={slide} course={course} lesson={lesson} index={i} total={total} lastRatio={lastRatio} onRatio={setLastRatio} /></div>
             {caption && <ReadCaption reader={reader} />}
+            <CaptionExamples items={slide.content?.examples} />
           </section>
         )}
         {chatOpen && <LessonChat course={course} lesson={lesson} slide={slide.chatSlide ? { ...slide.chatSlide, title: slide.navLabel } : slide} index={i} onClose={() => setChatOpen(false)} exCtx={bench ? exCtx : null} sees={bench ? exSees : ""} askRef={chatAsk} ai={ctx.ai} onSpent={ctx.spendAi} />}
@@ -307,11 +324,11 @@ export default function LessonView({ ctx, course, lesson, lessons, slideId }) {
         <button type="button" className="next" onClick={next}><span className="lbl">{last ? (li < lessons.length - 1 ? "次のレッスン" : "コースへ戻る") : "次へ"}</span> ▶</button>
         <span className="sep" />
         <button type="button" className="listen" aria-pressed={reader.on} onClick={reader.toggle}><SoundIcon /> <span className="lbl">聞く</span></button>
-        <button type="button" aria-pressed={chatOpen} onClick={() => { setChatOpen(v => !v); setFocus(false); }}>AI <span className="lbl">に聞く</span></button>
-        <button type="button" aria-pressed={focus} onClick={() => { setFocus(v => !v); if (!focus) setChatOpen(false); }}>⤢ <span className="lbl">集中</span></button>
+        <button type="button" className="ask" aria-pressed={chatOpen} onClick={() => { setChatOpen(v => !v); setFocus(false); }}>AI <span className="lbl">に聞く</span></button>
+        <button type="button" className="focus" aria-pressed={focus} onClick={() => { setFocus(v => !v); if (!focus) setChatOpen(false); }}>⤢ <span className="lbl">集中</span></button>
       </div>
       <ReaderBar reader={reader} />
-      {tour && <Tour key={`${slide.id}-${tour}`} env={tour} root={stageRef.current} onClose={() => setTour("")} />}
+      {tour && <Tour key={`${slide.id}-${tour}`} env={tour} root={lsnRef.current} onClose={() => setTour("")} />}
     </div>
   );
 }

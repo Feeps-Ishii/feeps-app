@@ -4,6 +4,7 @@ import { ICON_SPRITE, INDIVIDUAL_OPEN, LockToast } from "./ui.jsx";
 import { LeafitLogo } from "./brand.jsx";
 import { NoticeBell } from "./notices/Notices.jsx";
 import { StepTabs } from "./steps/Steps.jsx";
+import OpsGuide from "./OpsGuide.jsx";
 
 /* ログイン後の外枠（モックの header.bar）。右上に名前とメニュー。
    受講生の画面：ホーム／学ぶ（コース）› 試す（演習）› 実践（案件体験）› 本物の環境（AWS実習）のタブ（steps/Steps.jsx、2026-11-19）。
@@ -24,6 +25,7 @@ const verifyErr = e => {
 
 export default function Shell({ section, name, email, role, switchLink, onLogout, onRename, emailVerified = true, onEmailVerified, children, variant = "learner", nav = LEARNER_NAV, notices }) {
   const [open, setOpen] = useState(false);
+  const [ops, setOps] = useState(false); // 操作について（受講生。2026-12-02 改修案 No.5）
   // メールアドレスの確認（はじめての設定で確認コードを省いた人。2026-11-30）
   const [verify, setVerify] = useState({ step: "", code: "", busy: false, err: "" });
   async function sendVerifyCode() {
@@ -102,6 +104,7 @@ export default function Shell({ section, name, email, role, switchLink, onLogout
                   ? <form onSubmit={saveName} style={{ display: "grid", gap: 6, padding: "8px 12px" }}><input id="um-rename" aria-label="新しい名前" value={newName} autoFocus onChange={e => setNewName(e.target.value.slice(0, 40))} /><span style={{ display: "flex", gap: 6, justifyContent: "flex-end" }}><button type="button" className="btn ghost" onClick={() => setRenaming(false)}>やめる</button><button type="submit" className="btn" disabled={renameBusy || !newName.trim()}>{renameBusy ? "保存しています…" : "保存"}</button></span></form>
                   : <button type="button" role="menuitem" className="um-item" onClick={() => { setNewName(name || ""); setRenaming(true); }}>名前を変える</button>)}
                 {variant === "learner" && <a role="menuitem" className="um-item" href="#/record" onClick={() => setOpen(false)}>学習の記録</a>}
+                {variant === "learner" && <button type="button" role="menuitem" className="um-item" onClick={() => { setOpen(false); setOps(true); }}>操作について</button>}
                 {INDIVIDUAL_OPEN && role === "individual" && <a role="menuitem" className="um-item" href="#/account" onClick={() => setOpen(false)}>プランと支払い</a>}
                 <button type="button" role="menuitem" className="um-out" onClick={() => { setOpen(false); onLogout(); }}>ログアウト</button>
               </div>
@@ -111,6 +114,7 @@ export default function Shell({ section, name, email, role, switchLink, onLogout
       </header>
       <main className="wrap" id="app">{children}</main>
       {variant === "learner" && <LockToast />}
+      {ops && <OpsGuide onClose={() => setOps(false)} />}
     </div>
   );
 }
