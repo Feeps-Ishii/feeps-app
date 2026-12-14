@@ -3,7 +3,9 @@ import { apiDelete, apiGet, apiPost, apiPut } from "../../../api.js";
 import { setActiveCourseId } from "../../../utils/common/courseContext.js";
 import { todayStr } from "../../training/useTraining.js";
 import { Btn, Card, Chip, ListTool, Modal, matchName } from "../parts/ui.jsx";
-import { arr, errText, md } from "../staff/common.js";
+import { arr, errText, md, useRoster } from "../staff/common.js";
+import { normalizeCurriculumSections } from "../../training/TrainingComponents.jsx";
+import StaffPeople from "../staff/People.jsx";
 import InstructorCurriculum from "../instructor/Curriculum.jsx";
 import InstructorPractice from "../instructor/Practice.jsx";
 import InstructorSetting from "../instructor/Setting.jsx";
@@ -17,49 +19,150 @@ const RosterImport = lazy(() => import("../../console/RosterImport.jsx"));
 /* 管理者のコース一覧とコースの管理（モック courseA・cadmS2）：状態で絞る・探す・並べ替え。押すと準備の一覧、設定、名簿、講師に渡す。
    企業のひも付けは companyId。作るのは名前と期間だけで、中身はカリキュラムの画面から */
 
-function Manage({ c, i, companies, go, say, onBack, reload, initialRoster, rosterOpen, warn }) {
+// コースの中身の数（概要の札と左のメニュー）。null は取れなかった
+function useCourseCounts(courseId) {
+  const [n, setN] = useState({ units: undefined, tests: undefined, testsOpen: undefined, prac: undefined, pracOpen: undefined });
+  useEffect(() => {
+    let alive = true;
+    const id = encodeURIComponent(courseId);
+    const put = patch => { if (alive) setN(s => ({ ...s, ...patch })); };
+    apiGet(`/courses/${id}/curriculum`).then(d => put({ units: normalizeCurriculumSections(d).length })).catch(() => put({ units: null }));
+    apiGet(`/tests?courseId=${id}`).then(l => { const t = arr(l).filter(x => x.status !== "archived"); put({ tests: t.length, testsOpen: t.filter(x => x.status === "published").length }); }).catch(() => put({ tests: null }));
+    apiGet(`/practice?courseId=${id}`).then(r => { const t = arr(r?.items); put({ prac: t.length, pracOpen: t.filter(x => x.status === "published").length }); }).catch(() => put({ prac: null }));
+    return () => { alive = false; };
+  }, [courseId]);
+  return n;
+}
+
+const cnt = v => (v === undefined ? "…" : v === null ? "—" : v);
+
+// 管理者のコースの管理（モック lms-course-manage.html 案B）：コースの頭＋左のメニュー（概要・カリキュラム・テスト・練習問題・受講生・設定）
+function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initialRoster, rosterOpen, warn }) {
   const today = todayStr();
   const [view, setView] = useState("top");
+  const [cfgTab, setCfgTab] = useState("base");
+  const [menu, setMenu] = useState(false);
   const [roster, setRoster] = useState(!!initialRoster || !!rosterOpen);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [del, setDel] = useState(false);
-  const su = setupOf(c), done = su.filter(x => x[1]).length, st0 = stateOf(c, today);
+  const n = useCourseCounts(c.courseId);
+  const { list: people } = useRoster(c.courseId);
+  const su = setupOf(c), done = su.filter(x => x[1]).length, st0 = stateOf(c, today), dd = st0 === "研修中" ? dayOf(c, today) : null;
+  const live = st0 === "研修中" || st0 === "終わった";
   const co = companies.find(x => x.companyId === c.companyId);
+  const nameOf = id => users.find(u => u.userId === id)?.name || "名前未設定";
   const update = async patch => {
     setBusy(true); setErr("");
     try { await apiPut(`/courses/${encodeURIComponent(c.courseId)}`, { name: c.name, type: c.kind || "shinjin", memo: c.memo || "", ...patch }); await reload(); return true; }
     catch (e) { setErr(errText(e, "保存できませんでした")); return false; } finally { setBusy(false); }
   };
-  const band = (
-    <div className="ceb" style={{ "--cc": COL[i % COL.length] }} role="region" aria-label="編集中のコース">
-      <span className="ceb-m" aria-hidden="true">{c.name.slice(0, 1)}</span>
-      <span className="ceb-t"><small>編集中のコース</small><b>{c.name}</b><em>{co?.name || "企業 未定"} ・ {c.startDate ? `${md(c.startDate)}〜${md(c.endDate)}` : "期間 未定"} ・ {st0}</em></span>
-      <span className="ceb-r"><Btn kind="ghost sm" onClick={onBack}>コースを出る</Btn></span>
+  const open = (k, sub) => { if (sub) setCfgTab(sub); setView(k); setMenu(false); window.scrollTo?.(0, 0); };
+  const inner = k => { if (k === "test" || k === "prac" || k === "cur") open(k); else if (k === "doc") go("cdoc"); else go(k); };
+  const miss = su.length - done;
+  const nav = [["top", "概要", miss > 0 && !live ? <span className="cm-al num">{miss}</span> : null], ["cur", "カリキュラム", cnt(n.units)], ["test", "テスト", cnt(n.tests)], ["prac", "練習問題", cnt(n.prac)], ["ppl", "受講生", c.traineeCount ?? "—"], ["cfg", "設定", null]];
+
+  const head = (
+    <>
+      <div className="cm-crumb"><button type="button" onClick={onBack}>コース一覧</button><span aria-hidden="true">›</span><span>{c.name}</span></div>
+      <section className="card cm-head" aria-label="コース">
+        <span className="cm-av" style={{ "--cc": COL[i % COL.length] }} aria-hidden="true">{c.name.slice(0, 1)}</span>
+        <div className="cm-ht">
+          <h1>{c.name}</h1>
+          <div className="cm-meta">
+            <Chip tone={st0 === "研修中" ? "ok" : st0 === "下書き" ? "warn" : st0 === "これから" ? "blue" : ""}>{st0}</Chip>
+            <span>{co?.name || "企業 未定"}</span><i aria-hidden="true">|</i>
+            <span className="num">{c.startDate ? `${md(c.startDate)}〜${md(c.endDate)}` : "期間 未定"}</span>
+            {dd && <><i aria-hidden="true">|</i><span className="cm-day"><span className="num">Day {dd[0]} / {dd[1]}</span><span className="bar10"><i style={{ "--w": `${Math.round(dd[0] / dd[1] * 100)}%` }} /></span></span></>}
+          </div>
+        </div>
+        <div className="cm-acts">
+          <Btn kind="ghost sm" onClick={onBack}>コース一覧へ</Btn>
+          <Btn kind="ghost sm" className="btn ghost sm cm-dots" aria-label="ほかの操作" aria-expanded={menu} onClick={() => setMenu(m => !m)}>⋯</Btn>
+          {menu && <div className="cm-menu" role="menu">
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(); }}>写して新しいコースを作る</button>
+            <button type="button" role="menuitem" className="del" onClick={() => { setMenu(false); setDel(true); }}>コースを消す</button>
+          </div>}
+        </div>
+      </section>
+    </>
+  );
+
+  const prep = live ? (
+    <Card className="pad cm-pdone">
+      <span className="cm-st ok" aria-hidden="true">✓</span><b>準備</b><span className="num">{done} / {su.length}</span>
+      <span className="cm-pl">{su.map(([t, ok]) => <span key={t}>{t} <b>{!ok ? "まだ" : t === "講師" ? arr(c.instructorIds).map(nameOf).join("・") : t === "受講生" ? `${c.traineeCount} 人` : t === "研修の期間" ? `${md(c.startDate)}〜${md(c.endDate)}` : c.standardClockIn}</b></span>)}</span>
+    </Card>
+  ) : (
+    <Card className="pad">
+      <div className="head"><h2 className="h2">準備</h2><span className="cs-n num">{done} / {su.length}</span><span className="cm-steps" aria-hidden="true">{su.map(([t, ok]) => <i key={t} className={ok ? "on" : ""} />)}</span></div>
+      <div className="cm-prep">
+        <div className="cm-pr"><span className={`cm-st ${co ? "ok" : "warn"}`} aria-hidden="true">{co ? "✓" : "!"}</span><span className="k">企業</span><span className="v"><select className="in st-sel" aria-label="企業" value={c.companyId} disabled={busy} onChange={e => update({ companyId: e.target.value })}><option value="">未定</option>{companies.map(x => <option key={x.companyId} value={x.companyId}>{x.name}</option>)}</select></span><span /></div>
+        {su.map(([t, ok]) => {
+          const v = t === "講師" ? arr(c.instructorIds).map(nameOf).join("・") : t === "受講生" ? `${c.traineeCount ?? "?"} 人` : t === "研修の期間" ? `${md(c.startDate)}〜${md(c.endDate)}` : c.standardClockIn;
+          const go1 = t === "受講生" ? () => setRoster(true) : () => open("cfg", t === "講師" ? "who" : "base");
+          return <div key={t} className="cm-pr"><span className={`cm-st ${ok ? "ok" : t === "講師" ? "bad" : "warn"}`} aria-hidden="true">{ok ? "✓" : "!"}</span><span className="k">{t}</span><span className={`v${ok ? "" : " none"}`}>{ok ? v : "まだ"}</span><Btn kind={ok ? "ghost sm" : "sm"} onClick={go1}>{ok ? "変える" : t === "受講生" ? "名簿で登録" : "決める"}</Btn></div>;
+        })}
+      </div>
+      <div className="cm-hand">{c.handedAt ? <Chip tone="ok">講師に渡しました</Chip> : <>{miss > 0 && <small>あと {miss} 件</small>}<Btn kind="sm" disabled={busy || miss > 0} onClick={async () => { if (await update({ handedAt: new Date().toISOString() })) say?.("講師に渡しました"); }}>講師に渡す</Btn></>}</div>
+    </Card>
+  );
+
+  const tile = (cls, k, t, v, unit, sub) => (
+    <button type="button" className={`cm-tile ${cls}`} onClick={() => open(k)}>
+      <span className="t">{t}<span aria-hidden="true">›</span></span>
+      <span className="big num">{cnt(v)}<small>{unit}</small></span>
+      <span className="s">{v === null ? <Chip tone="bad">確認できません</Chip> : sub}</span>
+    </button>
+  );
+  const tiles = (
+    <div className="cm-tiles">
+      {tile("c-cur", "cur", "カリキュラム", n.units, "単元", dd ? `Day ${dd[0]}` : "")}
+      {tile("c-tst", "test", "テスト", n.tests, "件", n.testsOpen != null ? `公開 ${n.testsOpen}` : "")}
+      {tile("c-rep", "prac", "練習問題", n.prac, "件", n.pracOpen != null ? `公開 ${n.pracOpen}` : "")}
     </div>
   );
-  const backTop = <div><Btn kind="ghost sm" onClick={() => { setView("top"); reload(); }}>← コースの管理</Btn></div>;
-  // コースの中のカリキュラム・テスト・練習問題（モック cadmS の「カリキュラムを細かく直す」など）。講師と同じ画面
-  const inner = k => { if (k === "test" || k === "prac" || k === "cur") setView(k); else if (k === "doc") go("cdoc"); else go(k); };
-  if (view === "setting") return <div className="st">{band}{backTop}<InstructorSetting key={c.courseId} role="admin" say={say} /></div>;
-  if (view === "cur") return <div className="st">{band}{backTop}<InstructorCurriculum key={c.courseId} role="instructor" go={inner} say={say} /></div>;
-  if (view === "test") return <div className="st">{band}{backTop}<StaffTests key={c.courseId} role="instructor" go={inner} say={say} /></div>;
-  if (view === "prac") return <div className="st">{band}{backTop}<InstructorPractice key={c.courseId} say={say} /></div>;
-  const act = { 講師: () => setView("setting"), 受講生: () => setRoster(true), 研修の期間: () => setView("setting"), 始まりの時間: () => setView("setting") };
+  const row = (name, sub, key) => <div key={key} className="cm-pp"><span className="cm-pa" aria-hidden="true">{name.slice(0, 1)}</span><span><b>{name}</b>{sub && <small>{sub}</small>}</span></div>;
+  const staff = (
+    <Card className="pad">
+      <div className="head"><h2 className="h2">担当</h2><span className="r"><Btn kind="ghost sm" onClick={() => open("cfg", "who")}>変える</Btn></span></div>
+      <div className="cm-role">講師</div>
+      {arr(c.instructorIds).length ? arr(c.instructorIds).map(id => row(nameOf(id), "", id)) : <div className="cm-empty">まだ<Btn kind="sm" onClick={() => open("cfg", "who")}>決める</Btn></div>}
+      <div className="cm-role">コース担当者</div>
+      {arr(c.managerIds).length ? arr(c.managerIds).map(id => row(nameOf(id), "", id)) : <div className="cm-none">なし</div>}
+    </Card>
+  );
+  const trainees = (
+    <Card className="pad">
+      <div className="head"><h2 className="h2">受講生</h2><span className="cs-n num">{people ? people.length : c.traineeCount ?? "—"} 人</span><span className="r">{people?.length > 0 && <Btn kind="ghost sm" onClick={() => setRoster(true)}>名簿で足す</Btn>}</span></div>
+      {people === undefined ? <div className="soon">読み込み中</div> : people === null ? <Chip tone="bad">確認できません</Chip> : people.length ? <>
+        {people.slice(0, 5).map(p => row(p.name, p.kana, p.id))}
+        <div className="cm-more">{people.length > 5 && <small>ほか {people.length - 5} 人</small>}<Btn kind="ghost sm" onClick={() => open("ppl")}>全員を見る</Btn></div>
+      </> : <div className="cm-empty">まだ<Btn kind="sm" onClick={() => setRoster(true)}>名簿で登録</Btn></div>}
+    </Card>
+  );
+
+  const body = {
+    top: live ? <>{tiles}<div className="cm-two">{staff}{trainees}</div>{prep}</> : <>{prep}{tiles}<div className="cm-two">{staff}{trainees}</div></>,
+    cur: <InstructorCurriculum key={c.courseId} role="instructor" go={inner} say={say} />,
+    test: <StaffTests key={c.courseId} role="instructor" go={inner} say={say} />,
+    prac: <InstructorPractice key={c.courseId} say={say} />,
+    ppl: <StaffPeople key={c.courseId} role="admin" go={go} say={say} />,
+    cfg: <>
+      <InstructorSetting key={`${c.courseId}-${cfgTab}`} role="admin" initialTab={cfgTab} say={say} />
+      <div className="cm-danger"><b>コースを消す</b><Btn kind="sm" onClick={() => setDel(true)}>消す</Btn></div>
+    </>,
+  }[view];
+
   return (
-    <div className="st">
-      {band}
-      <div className="head"><h1 className="h1">コースの管理</h1><span className="r"><Btn kind="ghost sm" onClick={() => setView("setting")}>コースの設定</Btn><Btn kind="ghost sm" onClick={() => setView("cur")}>カリキュラムを細かく直す</Btn><Btn kind="ghost sm" onClick={() => setView("test")}>テスト</Btn><Btn kind="ghost sm" onClick={() => setView("prac")}>練習問題</Btn><Btn kind="ghost sm" onClick={() => setDel(true)}>消す</Btn></span></div>
+    <div className="st cm" onClick={e => { if (menu && !e.target.closest(".cm-acts")) setMenu(false); }}>
+      {head}
       {(warn || []).map(w => <div key={w} className="lms-err" role="alert">{w}</div>)}
       {err && <div className="lms-err" role="alert">{err}</div>}
-      <Card className="pad">
-        <div className="head"><h2 className="h2">準備</h2><span className="r"><span className="cs-n num">{done} / {su.length}</span>{st0 !== "研修中" && st0 !== "終わった" && (c.handedAt ? <Chip tone="ok">講師に渡しました</Chip> : <Btn kind="sm" disabled={busy || done < su.length} onClick={async () => { if (await update({ handedAt: new Date().toISOString() })) say?.("講師に渡しました"); }}>講師に渡す</Btn>)}</span></div>
-        <div className="cs-l">
-          <div className={`cs ${co ? "ok" : "warn"}`}><i>{co ? "✓" : "!"}</i><span>企業</span><b><select className="in st-sel" aria-label="企業" value={c.companyId} disabled={busy} onChange={e => update({ companyId: e.target.value })}><option value="">未定</option>{companies.map(x => <option key={x.companyId} value={x.companyId}>{x.name}</option>)}</select></b><span /></div>
-          {su.map(([t, ok]) => {
-            const v = t === "講師" ? `${arr(c.instructorIds).length} 人` : t === "受講生" ? `${c.traineeCount ?? "?"} 人` : t === "研修の期間" ? (c.startDate ? `${md(c.startDate)}〜${md(c.endDate)}` : "") : c.standardClockIn;
-            return <div key={t} className={`cs ${ok ? "ok" : t === "講師" ? "bad" : "warn"}`}><i>{ok ? "✓" : "!"}</i><span>{t}</span><b>{ok ? v : "まだ"}</b><Btn kind={ok ? "ghost sm" : "sm"} onClick={act[t]}>{ok ? "変える" : t === "受講生" ? "名簿で登録" : "決める"}</Btn></div>;
-          })}
-        </div>
-      </Card>
+      <div className="cm-side">
+        <nav className="card cm-nav" aria-label="コースの中">
+          {nav.map(([k, t, b]) => <button key={k} type="button" aria-current={view === k} onClick={() => { open(k); if (k === "top") reload(); }}><span>{t}</span>{b != null && (typeof b === "object" ? b : <span className="cm-n num">{b}</span>)}</button>)}
+        </nav>
+        <div className="st cm-main">{body}</div>
+      </div>
       {roster && <Suspense fallback={null}><div className="lms-legacy"><RosterImport course={{ ...c, id: c.courseId }} initialRows={initialRoster} onClose={() => setRoster(false)} onDone={() => { setRoster(false); reload(); }} /></div></Suspense>}
       {del && <Modal title="コースを消す" width={420} onClose={() => setDel(false)} footer={<><Btn kind="ghost" onClick={() => setDel(false)}>やめる</Btn><Btn disabled={busy} onClick={async () => { setBusy(true); try { await apiDelete(`/courses/${encodeURIComponent(c.courseId)}`); say?.("コースを消しました"); setDel(false); onBack(); reload(); } catch (e) { setErr(errText(e, "消せませんでした")); setDel(false); } finally { setBusy(false); } }}>消す</Btn></>}><b>{c.name}</b></Modal>}
     </div>
@@ -80,7 +183,7 @@ export default function AdminCourses({ go, say }) {
   if (st.state === "loading") return <div className="soon card">読み込み中</div>;
   if (st.state === "error") return <Card><div className="empty"><b>コースを確認できません</b><Btn kind="ghost sm" onClick={load}>再読み込み</Btn></div></Card>;
   const cur = st.courses.find(c => c.courseId === open);
-  if (cur) return <Manage key={cur.courseId} initialRoster={made?.roster} rosterOpen={rosterOpen} warn={made?.warn} c={cur} i={st.courses.indexOf(cur)} companies={companies} go={go} say={say} onBack={() => { setOpen(""); setRosterOpen(false); }} reload={load} />;
+  if (cur) return <Manage key={cur.courseId} initialRoster={made?.roster} rosterOpen={rosterOpen} warn={made?.warn} c={cur} i={st.courses.indexOf(cur)} companies={companies} users={users} go={go} say={say} onBack={() => { setOpen(""); setRosterOpen(false); }} onCopy={() => { setCopyFrom(cur.courseId); setOpen(""); setRosterOpen(false); setCreating(true); }} reload={load} />;
   const coName = id => companies.find(x => x.companyId === id)?.name || "";
   const kinds = ["研修中", "これから", "下書き", "終わった"];
   const issues = c => setupOf(c).filter(x => !x[1]).length;

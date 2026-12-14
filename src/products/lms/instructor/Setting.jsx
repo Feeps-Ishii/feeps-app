@@ -66,10 +66,10 @@ function Days({ courseId, canEdit, say, startDate, endDate }) {
   );
 }
 
-export default function InstructorSetting({ role, manager, say }) {
+export default function InstructorSetting({ role, manager, initialTab, say }) {
   const sc = useStaffCourse();
   const courseId = sc.course?.courseId || "";
-  const [tab, setTab] = useState("base");
+  const [tab, setTab] = useState(initialTab || "base");
   const [st, setSt] = useState({ state: "loading" });
   const [v, setV] = useState(null);
   const [base, setBase] = useState(null);
