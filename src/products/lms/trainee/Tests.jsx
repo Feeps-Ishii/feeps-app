@@ -6,6 +6,7 @@ import { clearTraineeTestDraft, getActiveCourseId, getTraineeTestDraft, setActiv
 import { Btn, Cal, Card, Chip, Hero } from "../parts/ui.jsx";
 import { Icon } from "../parts/icons.jsx";
 import TestTake from "./TestTake.jsx";
+import { attemptsOf, bestIdx, bestOf } from "../parts/attempts.js";
 
 const MaterialViewer = lazy(() => import("../../training/MaterialViewer.jsx"));
 
@@ -14,7 +15,8 @@ const MaterialViewer = lazy(() => import("../../training/MaterialViewer.jsx"));
 
 const PASS = 70;
 const arr = v => (Array.isArray(v) ? v : []);
-const scoreOf = r => Number(r?.officialScore ?? r?.teacherScore ?? r?.score);
+// 点は受け直した中の最高（合否も最高で見る）。回ごとの点は attemptsOf（2026-12-15）
+const scoreOf = r => Number(bestOf(r));
 const pending = r => Number(r?.needsReview) > 0 && !r?.reviewedAt;
 const dateOf = r => String(r?.takenAt || r?.reviewedAt || r?.updatedAt || "").slice(0, 10);
 const daysLeft = (iso, today) => Math.ceil((Date.parse(String(iso).slice(0, 10)) - Date.parse(today)) / 86400000);
@@ -166,7 +168,7 @@ export default function TraineeTests({ go, say }) {
                       return (
                         <div key={x.id} className={`tl-r ${wait ? "" : ok ? "ok" : "ng"}`}>
                           {d ? <Cal date={md(d)} year={Number(d.slice(0, 4))} cat={wait ? "gy" : ok ? "rep" : "dev"} /> : <span className="cal c-gy tc-noday"><Icon k="test" size={18} /></span>}
-                          <span className="tl-rb"><b>{x.t.title || x.t.name}</b><small>{x.t.q} 問</small></span>
+                          <span className="tl-rb"><b>{x.t.title || x.t.name}</b><small>{x.t.q} 問</small>{(a => a.length > 1 && <span className="tl-tries">{a.map((y, k) => <span key={k} className={`${y.score != null && y.score >= PASS ? "ok" : "ng"}${k === bestIdx(x.r) ? " best" : ""}`}>{k + 1} 回目 <b className="num">{y.score ?? "—"}</b></span>)}</span>)(attemptsOf(x.r))}</span>
                           <span className="tl-sc"><b className="num">{wait ? "—" : sc}</b><small>点</small></span>
                           {wait ? <Chip>採点待ち</Chip> : <Chip tone={ok ? "ok" : "bad"}>{ok ? "合格" : "不合格"}</Chip>}
                           <span className="tl-ra">

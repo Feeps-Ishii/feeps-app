@@ -1298,3 +1298,48 @@
   .lms .cm-head { grid-template-columns: auto minmax(0, 1fr) } .lms .cm-acts { grid-column: 1 / -1 }
   .lms .cm-pr { grid-template-columns: 26px minmax(0, 1fr) auto } .lms .cm-pr .k { grid-column: 2 } .lms .cm-pr .v { grid-column: 2; grid-row: 2 } .lms .cm-pr > .btn, .lms .cm-pr > span:last-child { grid-column: 3; grid-row: 1 / 3 }
 }
+
+/* テストの受け直しの記録と集計（モック lms-test-results.html、2026-12-15）：初回と最高を並べる */
+.lms .tr-tg { width: 34px; padding-right: 0 }
+.lms .tr-tg .tg { border: 0; background: none; width: 26px; height: 26px; border-radius: 6px; color: var(--muted); font-size: 12px }
+.lms .tr-tg .tg:hover { background: var(--soft) }
+.lms .tr-up { font-family: var(--num); font-size: 11.5px; font-weight: 700; color: var(--rep-i); margin-left: 4px }
+.lms .tr-tries { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap }
+.lms .tr-tries i { width: 8px; height: 8px; border-radius: 50%; background: var(--rep-d) } .lms .tr-tries i.ng { background: var(--red) }
+.lms .tr-tries small { font-size: 12px; color: var(--muted); margin-left: 4px }
+.lms .tr-hist > td { background: var(--soft); padding: 0 !important }
+.lms .tr-hl { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px 12px 46px }
+.lms .tr-hl.in { padding: 0 }
+.lms .tr-ha { display: grid; gap: 1px; min-width: 140px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 7px 12px }
+.lms .tr-ha.best { border: 2px solid var(--tst-d) }
+.lms .tr-ha.last { box-shadow: inset 0 -3px 0 var(--tm-d) }
+.lms .tr-ha small { font-size: 11.5px; color: var(--muted) }
+.lms .tr-ha b { font-size: 18px } .lms .tr-ha b.ng { color: var(--red) } .lms .tr-ha b small { font-family: var(--body); font-size: 11px }
+.lms .tr-fb { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap } .lms .tr-fb i { font-style: normal; color: var(--line) }
+.lms .ts-vt { margin-right: 4px }
+.lms .ts-mx th, .lms .ts-mx td { white-space: nowrap }
+.lms .ts-mx .ts-u { text-align: center; color: var(--cur-i); border-bottom: 0; padding-bottom: 2px }
+.lms .ts-mx .ts-tt { text-align: center; white-space: normal; min-width: 88px; line-height: 1.35; font-weight: 600 }
+.lms .ts-c { text-align: center }
+.lms .ts-none { color: var(--muted); font-size: 12px }
+.lms .ts-f { display: block; font-size: 11px; color: var(--muted); font-weight: 600 }
+.lms .ts-av { background: var(--soft); font-weight: 800 }
+.lms .ts-sticky { position: sticky; left: 0; background: var(--card); z-index: 1 }
+.lms .ts-ft td { background: var(--soft); font-weight: 700; font-size: 13px }
+.lms .ts-ut { display: grid; gap: 10px }
+.lms .ts-ur { display: grid; grid-template-columns: 30px minmax(160px, 1.2fr) repeat(4, minmax(76px, .6fr)) minmax(200px, 1.4fr); gap: 12px; align-items: center; padding: 14px 18px }
+.lms .ts-ur.h { padding-block: 0; font-size: 12px; font-weight: 700; color: var(--muted) }
+.lms .ts-ur b { display: block } .lms .ts-ur small { display: block; font-size: 12px; color: var(--muted) }
+.lms .ts-no { width: 30px; height: 30px; border-radius: 50%; background: var(--cur); color: var(--cur-i); display: grid; place-items: center; font-weight: 800; font-size: 13px }
+.lms .ts-big { font-size: 22px; font-weight: 300; white-space: nowrap } .lms .ts-big .tr-pt { font-size: 22px } .lms .ts-big small { display: inline; font-size: 12px }
+.lms .ts-gain { display: grid; gap: 5px }
+.lms .ts-gb { position: relative; height: 10px; border-radius: 9px; background: var(--line2) }
+.lms .ts-gb i { position: absolute; inset-block: 0; left: 0; border-radius: 9px } .lms .ts-gb .f { background: #D6C3D7; z-index: 1 } .lms .ts-gb .b { background: var(--tst-d) }
+.lms .ts-gb .pass { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); z-index: 2 }
+.lms .ts-gl { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted) }
+.lms .tl-tries { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px }
+.lms .tl-tries span { font-size: 11.5px; border-radius: 8px; padding: 1px 8px; background: var(--soft); color: var(--ink2) }
+.lms .tl-tries span.ok { background: var(--rep) } .lms .tl-tries span.ng b { color: var(--red) } .lms .tl-tries span.best { box-shadow: inset 0 0 0 1.5px var(--tst-d) }
+@media (max-width: 900px) {
+  .lms .ts-ur { grid-template-columns: 30px minmax(0, 1fr) auto } .lms .ts-ur > :nth-child(n+3):not(.ts-gain) { display: none } .lms .ts-ur .ts-gain { grid-column: 2 / -1 } .lms .ts-ur.h { display: none }
+}
