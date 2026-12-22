@@ -146,7 +146,7 @@ export default function TraineeGoal({ go, tasks }) {
         </>
       )}
 
-      <div className="gl-sh"><h2 className="h2">自分の目標</h2><Chip>講師も閲覧可</Chip></div>
+      <div className="gl-sh"><h2 className="h2">自分の目標</h2></div>
       <div className="gl-g gl-eq">
         {mine.map(g => {
           const n = g.tasks.filter(t => done[t.id]).length;
