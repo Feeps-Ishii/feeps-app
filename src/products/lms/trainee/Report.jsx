@@ -116,8 +116,6 @@ function History({ r, say }) {
 function Notes({ r, onClose }) {
   const [notes, setNotes] = useState(null);
   const [err, setErr] = useState(false);
-  const [target, setTarget] = useState(() => (r.fields.some(f => f.id === "learned") ? "learned" : r.fields[0]?.id || ""));
-  const [used, setUsed] = useState(() => new Set());
   const [key, setKey] = useState(0);
   useEffect(() => {
     let alive = true;
@@ -135,19 +133,10 @@ function Notes({ r, onClose }) {
         : notes === null ? <div className="empty">読み込み中</div>
           : notes.length === 0 ? <div className="th-none"><Chip>なし</Chip></div>
             : (
-              <>
-                <label className="dr-f"><span className="dr-fl">入れ先</span>
-                  <select className="in" value={target} onChange={e => setTarget(e.target.value)}>{r.fields.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select>
-                </label>
-                <div className="dr-nl">
-                  {notes.map(n => (
-                    <div key={n.noteId} className={`dr-n${used.has(n.noteId) ? " used" : ""}`}>
-                      <p>{String(n.body || "").slice(0, 300)}</p>
-                      <Btn kind="ghost sm" disabled={!r.canEdit} onClick={() => { r.insertNote(target, String(n.body || "").trim()); setUsed(s => new Set(s).add(n.noteId)); }}>{used.has(n.noteId) ? "もう一度入れる" : "日報へ入れる"}</Btn>
-                    </div>
-                  ))}
-                </div>
-              </>
+              // 見るだけ（2026-12-22 ユーザー指定：「日報へ入れる」はなし）
+              <div className="dr-nl">
+                {notes.map(n => <div key={n.noteId} className="dr-n"><p>{String(n.body || "").slice(0, 300)}</p></div>)}
+              </div>
             )}
     </Card>
   );
