@@ -1,4 +1,5 @@
 import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { learningHref } from "../../components/common/appLinks.js";
 import { apiGet } from "../../api.js";
 import { getActiveCourseId, setLibraryTarget } from "../../utils/common/courseContext.js";
 import "./lms-staff.css";
@@ -132,6 +133,12 @@ export default function LmsApp({ role, manager = false, displayName, badges = {}
             ))}
           </nav>
           <div className="lms-me">
+            {/* Eラーニングへの入口（2026-12-22 ユーザー指定）。ログインは共通（ADR 0026）なので入り直さずに開く */}
+            <a className="lms-learn" href={learningHref("#/home")} target="_blank" rel="noopener noreferrer" aria-label="Eラーニングを開く（別のタブ）">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14" /><path d="M5 19 13 11" /></svg>
+              <span>Eラーニング</span>
+              <svg className="ar" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+            </a>
             <button type="button" className="lms-bell" aria-label="通知" aria-expanded={pop === "bell"} onClick={() => setPop(p => (p === "bell" ? "" : "bell"))}>
               <Icon k="bell" />{nst.unread > 0 && <em>{nst.unread}</em>}
             </button>

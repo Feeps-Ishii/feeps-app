@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { courseCos } from "../parts/CompanyPick.jsx";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../../api.js";
 import { Btn, Card, Chip, ListTool, Modal, matchName } from "../parts/ui.jsx";
 import { arr, errText, md } from "../staff/common.js";
@@ -185,7 +186,7 @@ export default function AdminUsers({ say }) {
     if (u.role === "trainee") return u.courseIds ? cl.filter(c => u.courseIds.includes(c.courseId)) : null;
     if (u.role === "instructor") return cl.filter(c => arr(c.instructorIds).includes(u.userId));
     if (u.role === "manager") return cl.filter(c => arr(c.managerIds).includes(u.userId));
-    if (u.role === "client") return cl.filter(c => c.companyId && c.companyId === u.company);
+    if (u.role === "client") return cl.filter(c => u.company && courseCos(c).includes(u.company));
     return [];
   };
   return (

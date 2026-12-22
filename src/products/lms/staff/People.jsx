@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { courseCos } from "../parts/CompanyPick.jsx";
 import { apiGet, apiPost, apiPut, apiDelete } from "../../../api.js";
 import { kindOf } from "../trainee/useTraineeAttendance.js";
 import { todayStr } from "../../training/useTraining.js";
@@ -192,6 +193,13 @@ export default function StaffPeople({ role, manager, go, say }) {
   const [open, setOpen] = useState("");
   const [tab, setTab] = useState("all"); const [q, setQ] = useState(""); const [sort, setSort] = useState(ro ? "pin" : "kana");
   const [evals, setEvals] = useState({});
+  // 企業が複数のコース（2026-12-22）：企業ごとに絞る。企業担当者は自社の受講生だけなので出さない
+  const cosIds = useMemo(() => courseCos(sc.course), [sc.course]);
+  const [coF, setCoF] = useState(""); const [coNames, setCoNames] = useState({});
+  useEffect(() => {
+    if (ro || cosIds.length < 2) return;
+    apiGet("/companies").then(l => setCoNames(Object.fromEntries(arr(l).map(c => [c.companyId, c.name])))).catch(() => setCoNames({}));
+  }, [ro, cosIds]);
   useEffect(() => { apiGet(`/attendance?date=${today}`).then(l => setAtt(new Map(arr(l).filter(x => x.deleted !== true).map(x => [x.traineeId, x])))).catch(() => setAtt(null)); }, [today]);
   useEffect(() => {
     if (!courseId) return;
@@ -223,7 +231,9 @@ export default function StaffPeople({ role, manager, go, say }) {
     tlo: (a, b) => asc(a.stat?.testAverage, b.stat?.testAverage),
     thi: (a, b) => asc(b.stat?.testAverage == null ? null : -b.stat.testAverage, a.stat?.testAverage == null ? null : -a.stat.testAverage) * -1,
   }[sort];
-  const list = rows.filter(r => (tab === "all" || (tab === "pin" ? pins.has(r.id) : tab === "absent" ? issue(r) : low(r))) && matchName(r.name, r.kana, q)).sort(by);
+  const coOf = r => r.company || r.companyId || "";
+  const multi = !ro && cosIds.length > 1;
+  const list = rows.filter(r => (!multi || !coF || (coF === "-" ? !cosIds.includes(coOf(r)) : coOf(r) === coF)) && (tab === "all" || (tab === "pin" ? pins.has(r.id) : tab === "absent" ? issue(r) : low(r))) && matchName(r.name, r.kana, q)).sort(by);
   const days = stats.data?.period?.trainingDays || 0;
   return (
     <div className="st">
@@ -231,12 +241,13 @@ export default function StaffPeople({ role, manager, go, say }) {
       {ro && pins.size === 0 && <div className="pinhint"><span className="pinc on" aria-hidden="true">✓</span><span><b>担当の受講生に ✓</b><small>一覧・日報・勤怠・ホームの上に表示</small></span></div>}
       <ListTool tabs={[["all", "すべて", rows.length], ...(ro ? [["pin", "担当", rows.filter(r => pins.has(r.id)).length, "ok"]] : []), ["absent", "欠席・遅刻", rows.filter(issue).length, "warn"], ["low", "点が低い", rows.filter(low).length, "bad"]]} tab={tab} onTab={setTab} q={q} onQ={setQ} placeholder="名前で探す"
         sorts={[...(ro ? [["pin", "担当を上に"]] : []), ["kana", "名前順"], ["att", "出席率の低い順"], ["tlo", "テスト平均の低い順"], ["thi", "テスト平均の高い順"]]} sort={sort} onSort={setSort} />
+      {multi && <div className="seg pp-co" role="group" aria-label="企業で絞る"><button type="button" aria-pressed={!coF} onClick={() => setCoF("")}>全員 {rows.length}</button>{cosIds.map(id => <button key={id} type="button" aria-pressed={coF === id} onClick={() => setCoF(id)}>{coNames[id] || "企業"} {rows.filter(r => coOf(r) === id).length}</button>)}{rows.some(r => !cosIds.includes(coOf(r))) && <button type="button" aria-pressed={coF === "-"} onClick={() => setCoF("-")}>ほか {rows.filter(r => !cosIds.includes(coOf(r))).length}</button>}</div>}
       {stats.state === "error" && <div className="lms-err" role="alert">集計を確認できません <Btn kind="ghost sm" onClick={stats.reload}>再読み込み</Btn></div>}
       <Card className=""><div className="scroll"><table className="tbl"><thead><tr>{ro && <th>担当</th>}<th>受講生</th><th>出席率</th><th>テスト平均</th><th>日報</th>{ro && <th>評価表</th>}<th /></tr></thead><tbody>
         {list.map(r => (
           <tr key={r.id} className={ro && pins.has(r.id) ? "pinr" : ""}>
             {ro && <td><button type="button" className={`pinc${pins.has(r.id) ? " on" : ""}`} aria-pressed={pins.has(r.id)} aria-label={`${r.name} を担当にする`} onClick={() => pin(r.id)}>{pins.has(r.id) ? "✓" : ""}</button></td>}
-            <td><span className="row st-nw"><span className="face">{r.name.slice(0, 1)}</span><b>{r.name}</b>{issue(r) && <Chip tone={r.kind === "欠勤" ? "bad" : "warn"}>{r.kind}</Chip>}</span></td>
+            <td><span className="row st-nw"><span className="face">{r.name.slice(0, 1)}</span><b>{r.name}</b>{multi && coNames[coOf(r)] && <Chip>{coNames[coOf(r)]}</Chip>}{issue(r) && <Chip tone={r.kind === "欠勤" ? "bad" : "warn"}>{r.kind}</Chip>}</span></td>
             <td>{r.stat?.attendanceRate == null ? <span className="num">{stats.state === "loading" ? "…" : "—"}</span> : <span className="row st-nw st-bar"><span className="bar10"><i style={{ "--w": `${r.stat.attendanceRate}%` }} /></span><span className="num">{r.stat.attendanceRate}%</span></span>}</td>
             <td className="num">{r.stat?.testAverage == null ? "—" : <><b className={low(r) ? "pt-ng" : ""}>{r.stat.testAverage}</b> 点</>}</td>
             <td className="num">{r.stat ? `${r.stat.reportDays}/${days}` : "—"}</td>

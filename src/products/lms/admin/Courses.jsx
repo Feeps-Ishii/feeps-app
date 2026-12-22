@@ -6,6 +6,7 @@ import { Btn, Card, Chip, ListTool, Modal, matchName } from "../parts/ui.jsx";
 import { arr, errText, md, useRoster } from "../staff/common.js";
 import { normalizeCurriculumSections } from "../../training/TrainingComponents.jsx";
 import StaffPeople from "../staff/People.jsx";
+import CompanyPick, { courseCos, cosLabel } from "../parts/CompanyPick.jsx";
 import InstructorCurriculum from "../instructor/Curriculum.jsx";
 import InstructorPractice from "../instructor/Practice.jsx";
 import InstructorSetting from "../instructor/Setting.jsx";
@@ -17,7 +18,7 @@ import { COL, dayOf, setupOf, stateOf } from "./Home.jsx";
 const RosterImport = lazy(() => import("../../console/RosterImport.jsx"));
 
 /* 管理者のコース一覧とコースの管理（モック courseA・cadmS2）：状態で絞る・探す・並べ替え。押すと準備の一覧、設定、名簿、講師に渡す。
-   企業のひも付けは companyId。作るのは名前と期間だけで、中身はカリキュラムの画面から */
+   企業のひも付けは companyIds（複数・2026-12-22。companyId は 1 社目）。作るのは名前と期間だけで、中身はカリキュラムの画面から */
 
 // コースの中身の数（概要の札と左のメニュー）。null は取れなかった
 function useCourseCounts(courseId) {
@@ -48,7 +49,7 @@ function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initi
   const { list: people } = useRoster(c.courseId);
   const su = setupOf(c), done = su.filter(x => x[1]).length, st0 = stateOf(c, today), dd = st0 === "研修中" ? dayOf(c, today) : null;
   const live = st0 === "研修中" || st0 === "終わった";
-  const co = companies.find(x => x.companyId === c.companyId);
+  const cos = courseCos(c), coNames = cos.map(id => companies.find(x => x.companyId === id)?.name).filter(Boolean), co = coNames.length > 0;
   const nameOf = id => users.find(u => u.userId === id)?.name || "名前未設定";
   const update = async patch => {
     setBusy(true); setErr("");
@@ -69,7 +70,7 @@ function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initi
           <h1>{c.name}</h1>
           <div className="cm-meta">
             <Chip tone={st0 === "研修中" ? "ok" : st0 === "下書き" ? "warn" : st0 === "これから" ? "blue" : ""}>{st0}</Chip>
-            <span>{co?.name || "企業 未定"}</span><i aria-hidden="true">|</i>
+            <span>{coNames.join(" ・ ") || "企業 未定"}</span><i aria-hidden="true">|</i>
             <span className="num">{c.startDate ? `${md(c.startDate)}〜${md(c.endDate)}` : "期間 未定"}</span>
             {dd && <><i aria-hidden="true">|</i><span className="cm-day"><span className="num">Day {dd[0]} / {dd[1]}</span><span className="bar10"><i style={{ "--w": `${Math.round(dd[0] / dd[1] * 100)}%` }} /></span></span></>}
           </div>
@@ -95,7 +96,7 @@ function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initi
     <Card className="pad">
       <div className="head"><h2 className="h2">準備</h2><span className="cs-n num">{done} / {su.length}</span><span className="cm-steps" aria-hidden="true">{su.map(([t, ok]) => <i key={t} className={ok ? "on" : ""} />)}</span></div>
       <div className="cm-prep">
-        <div className="cm-pr"><span className={`cm-st ${co ? "ok" : "warn"}`} aria-hidden="true">{co ? "✓" : "!"}</span><span className="k">企業</span><span className="v"><select className="in st-sel" aria-label="企業" value={c.companyId} disabled={busy} onChange={e => update({ companyId: e.target.value })}><option value="">未定</option>{companies.map(x => <option key={x.companyId} value={x.companyId}>{x.name}</option>)}</select></span><span /></div>
+        <div className="cm-pr"><span className={`cm-st ${co ? "ok" : "warn"}`} aria-hidden="true">{co ? "✓" : "!"}</span><span className="k">企業</span><span className="v"><CompanyPick companies={companies} value={cos} onChange={ids => { if (!busy) update({ companyIds: ids }); }} /></span><span /></div>
         {su.map(([t, ok]) => {
           const v = t === "講師" ? arr(c.instructorIds).map(nameOf).join("・") : t === "受講生" ? `${c.traineeCount ?? "?"} 人` : t === "研修の期間" ? `${md(c.startDate)}〜${md(c.endDate)}` : c.standardClockIn;
           const go1 = t === "受講生" ? () => setRoster(true) : () => open("cfg", t === "講師" ? "who" : "base");
@@ -184,12 +185,12 @@ export default function AdminCourses({ go, say }) {
   if (st.state === "error") return <Card><div className="empty"><b>コースを確認できません</b><Btn kind="ghost sm" onClick={load}>再読み込み</Btn></div></Card>;
   const cur = st.courses.find(c => c.courseId === open);
   if (cur) return <Manage key={cur.courseId} initialRoster={made?.roster} rosterOpen={rosterOpen} warn={made?.warn} c={cur} i={st.courses.indexOf(cur)} companies={companies} users={users} go={go} say={say} onBack={() => { setOpen(""); setRosterOpen(false); }} onCopy={() => { setCopyFrom(cur.courseId); setOpen(""); setRosterOpen(false); setCreating(true); }} reload={load} />;
-  const coName = id => companies.find(x => x.companyId === id)?.name || "";
+  const coName = c => courseCos(c).map(id => companies.find(x => x.companyId === id)?.name || "").join(" ");
   const kinds = ["研修中", "これから", "下書き", "終わった"];
   const issues = c => setupOf(c).filter(x => !x[1]).length;
   const rows = st.courses.map((c, i) => ({ c, i, s: stateOf(c, today) }));
   const by = { issue: (a, b) => issues(b.c) - issues(a.c), start: (a, b) => String(a.c.startDate || "9").localeCompare(String(b.c.startDate || "9")), ppl: (a, b) => (b.c.traineeCount || 0) - (a.c.traineeCount || 0), name: (a, b) => a.c.name.localeCompare(b.c.name, "ja") }[sort];
-  const list = rows.filter(r => (tab === "all" ? r.s !== "終わった" : r.s === tab) && (matchName(r.c.name, "", q) || coName(r.c.companyId).includes(q.trim()))).sort(by);
+  const list = rows.filter(r => (tab === "all" ? r.s !== "終わった" : r.s === tab) && (matchName(r.c.name, "", q) || coName(r.c).includes(q.trim()))).sort(by);
   const pick = (c, withRoster) => { setActiveCourseId(c.courseId); setRosterOpen(!!withRoster); setOpen(c.courseId); };
   const nameOf = id => users.find(u => u.userId === id)?.name || "";
   const names = ids => arr(ids).map(nameOf).filter(Boolean).join("・");
@@ -204,7 +205,7 @@ export default function AdminCourses({ go, say }) {
           return (
             <tr key={c.courseId} className={`crow${over ? " stopped" : ""}${on ? " pinr" : ""}`} onClick={e => { if (!e.target.closest("button, a, input, select, label")) pick(c); }}>
               <td><button type="button" className={`pinc${on ? " on" : ""}`} aria-pressed={on} aria-label={`${c.name} を写すコースに選ぶ`} onClick={() => setSel(on ? "" : c.courseId)}>{on ? "✓" : ""}</button></td>
-              <td><span className="ua-n"><span className="co-av cc-av" style={{ "--cc": COL[i % COL.length] }}>{c.name.slice(0, 1)}</span><span><b className="adcn">{c.name}</b>{n > 0 && !over && <span className={`act-al${arr(c.instructorIds).length ? " warn" : ""} sm`}> !<b>{n}</b></span>}<small className="adsm">{coName(c.companyId)}</small></span></span></td>
+              <td><span className="ua-n"><span className="co-av cc-av" style={{ "--cc": COL[i % COL.length] }}>{c.name.slice(0, 1)}</span><span><b className="adcn">{c.name}</b>{n > 0 && !over && <span className={`act-al${arr(c.instructorIds).length ? " warn" : ""} sm`}> !<b>{n}</b></span>}<small className="adsm">{cosLabel(courseCos(c), companies)}</small></span></span></td>
               <td><span className="num">{c.startDate ? `${md(c.startDate)}〜${md(c.endDate)}` : "未定"}</span>{dd && <span className="adpg"><span className="bar10"><i style={{ "--w": `${Math.round(dd[0] / dd[1] * 100)}%` }} /></span><small className="num">{dd[0]} / {dd[1]} 日</small></span>}</td>
               <td>{c.traineeCount ? <span className="num">{c.traineeCount} 人</span> : over ? "—" : c.traineeCount == null ? <Chip tone="bad">確認できません</Chip> : <Btn kind="ghost sm" onClick={() => pick(c, true)}>名簿で登録</Btn>}</td>
               <td>{arr(c.instructorIds).length ? (names(c.instructorIds) || `${c.instructorIds.length} 人`) : <button type="button" className="chip bad" onClick={() => pick(c)}>未設定</button>}</td>

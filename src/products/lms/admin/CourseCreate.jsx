@@ -4,6 +4,7 @@ import { curriculumUnitScope, makeLocalId, sessionsFromSections, testCourseIdLis
 import { relayoutCurriculum } from "../../console/materials.js";
 import { extractPdfPageTexts } from "../../training/pdfText.js";
 import { Btn, Chip, Modal } from "../parts/ui.jsx";
+import CompanyPick, { courseCos } from "../parts/CompanyPick.jsx";
 import { arr, errText } from "../staff/common.js";
 import { JP_HOLIDAYS } from "../parts/jpHolidays.js";
 import { ShelfPicker, markUnitsUsed } from "./unitShelf.jsx";
@@ -14,7 +15,7 @@ import { ShelfPicker, markUnitsUsed } from "./unitShelf.jsx";
 
 const SOURCES = [["blank", "白紙から"], ["excel", "ひな形 Excel"], ["doc", "研修計画書"], ["text", "文で伝える"], ["copy", "前のコースを写す"]];
 const WEEK = { "月〜金": [1, 2, 3, 4, 5], "月〜土": [1, 2, 3, 4, 5, 6], 毎日: [0, 1, 2, 3, 4, 5, 6] };
-const EMPTY = { name: "", companyId: "", companyName: "", startDate: "", endDate: "", week: "月〜金", clockIn: "09:00", clockOut: "18:00", noHolidays: true, offDays: [], instructorIds: [], managerIds: [], units: [], trainees: [], later: [] };
+const EMPTY = { name: "", companyIds: [], companyName: "", startDate: "", endDate: "", week: "月〜金", clockIn: "09:00", clockOut: "18:00", noHolidays: true, offDays: [], instructorIds: [], managerIds: [], units: [], trainees: [], later: [] };
 const utc = iso => Date.parse(`${iso}T00:00:00Z`);
 const toIso = t => new Date(t).toISOString().slice(0, 10);
 const dateOf = v => {
@@ -109,12 +110,14 @@ export default function CourseCreate({ companies: companies0, courses, initial, 
   const set = patch => setV(x => ({ ...x, ...patch }));
   const days = useMemo(() => trainingDays(v), [v]);
   const unitDays = v.units.reduce((a, u) => a + (Number(u.days) || 0), 0);
-  const co = id => companies.find(x => x.companyId === id);
   // 名前から企業・担当を見つける（見つからないものは確認で決める）
   const fill = next => {
-    const hit = companies.find(c => norm(c.name) === norm(next.companyName));
+    // 企業は複数（「A社、B社」も分けて探す）。見つからない名前は確認で決める
+    const coNames = String(next.companyName || "").split(/[、,，/／]|\s・\s/).map(x => x.trim()).filter(Boolean);
+    const hits = coNames.map(n => companies.find(c => norm(c.name) === norm(n))?.companyId).filter(Boolean);
+    const missCo = coNames.filter(n => !companies.some(c => norm(c.name) === norm(n))).join("、");
     const ids = (names, list) => list.filter(p => arr(names).some(n => norm(n) === norm(p.name))).map(p => p.userId);
-    setV({ ...EMPTY, ...next, companyId: next.companyId || hit?.companyId || initial?.companyId || "", instructorIds: next.instructorIds?.length ? next.instructorIds : ids(next.staffNames?.ins, people.ins), managerIds: next.managerIds?.length ? next.managerIds : ids(next.staffNames?.mgr, people.mgr) });
+    setV({ ...EMPTY, ...next, companyName: missCo, companyIds: next.companyIds?.length ? next.companyIds : hits.length ? [...new Set(hits)] : initial?.companyId ? [initial.companyId] : [], instructorIds: next.instructorIds?.length ? next.instructorIds : ids(next.staffNames?.ins, people.ins), managerIds: next.managerIds?.length ? next.managerIds : ids(next.staffNames?.mgr, people.mgr) });
     setOffText(arr(next.offDays).join(" "));
     setStep(2);
   };
@@ -127,7 +130,7 @@ export default function CourseCreate({ companies: companies0, courses, initial, 
       if (src === "copy") {
         const c = courses.find(x => x.courseId === from);
         if (!c) throw new Error("写すコースを選んでください");
-        fill({ name: `${c.name} のコピー`, companyId: c.companyId || "", instructorIds: take.ins ? arr(c.instructorIds) : [], clockIn: c.standardClockIn || "09:00" });
+        fill({ name: `${c.name} のコピー`, companyIds: courseCos(c), instructorIds: take.ins ? arr(c.instructorIds) : [], clockIn: c.standardClockIn || "09:00" });
         return;
       }
       const body = src === "text" ? text.trim() : file ? await readDocText(file) : "";
@@ -149,7 +152,7 @@ export default function CourseCreate({ companies: companies0, courses, initial, 
       const c = await apiPost("/courses", { name: v.name.trim(), kind: "shinjin", description: "" });
       id = c?.courseId || c?.item?.courseId;
       if (!id) throw new Error("コースを作れませんでした");
-      await apiPut(`/courses/${encodeURIComponent(id)}`, { name: v.name.trim(), type: "shinjin", memo: "", startDate: v.startDate, endDate: v.endDate, companyId: v.companyId, standardClockIn: v.clockIn, standardClockOut: v.clockOut, instructorIds: v.instructorIds, managerIds: v.managerIds });
+      await apiPut(`/courses/${encodeURIComponent(id)}`, { name: v.name.trim(), type: "shinjin", memo: "", startDate: v.startDate, endDate: v.endDate, companyIds: v.companyIds, standardClockIn: v.clockIn, standardClockOut: v.clockOut, instructorIds: v.instructorIds, managerIds: v.managerIds });
     } catch (e) { setErr(errText(e, "作れませんでした")); setBusy(""); return; }
     const step1 = async (label, fn) => { try { await fn(); } catch (e) { warn.push(`${label}：${errText(e, "できませんでした")}`); } };
     // 既定は期間内の月〜金が研修日。違うところだけ暦に書く
@@ -221,8 +224,7 @@ export default function CourseCreate({ companies: companies0, courses, initial, 
     <Modal title="確かめて作る" width={680} onClose={onClose} footer={<>{!initial && <Btn kind="ghost" disabled={!!busy} onClick={() => setStep(1)}>← 戻る</Btn>}<Btn disabled={!!busy} onClick={make}>{busy ? "作っています" : "下書きで作る"}</Btn></>}>
       {note && <Chip tone="mk">{note}</Chip>}
       <label className="field">名前<input type="text" maxLength={80} value={v.name} onChange={e => set({ name: e.target.value })} /></label>
-      <label className="field">企業{v.companyName && !v.companyId && <Chip tone="warn">「{v.companyName}」が見つかりません</Chip>}<select className="in" value={v.companyId} onChange={e => set({ companyId: e.target.value })}><option value="">未定</option>{companies.map(c => <option key={c.companyId} value={c.companyId}>{c.name}</option>)}</select></label>
-      {newCo === null ? <span><Btn kind="ghost sm" onClick={() => setNewCo(v.companyName || "")}>＋ 新しい企業</Btn></span> : <span className="row sx-nw"><input type="text" value={newCo} placeholder="企業の名前" aria-label="企業の名前" onChange={e => setNewCo(e.target.value)} /><Btn kind="sm" disabled={!newCo.trim() || !!busy} onClick={async () => { setBusy("co"); setErr(""); try { const r = await apiPost("/companies", { name: newCo.trim() }); setCompanies(l => [...l, { companyId: r.companyId, name: newCo.trim() }]); set({ companyId: r.companyId }); setNewCo(null); } catch (e) { setErr(errText(e, "企業を作れませんでした")); } finally { setBusy(""); } }}>作る</Btn><Btn kind="ghost sm" onClick={() => setNewCo(null)}>やめる</Btn></span>}
+      <div className="field">企業{v.companyName && <Chip tone="warn">「{v.companyName}」が見つかりません</Chip>}<CompanyPick companies={companies} value={v.companyIds} onChange={ids => set({ companyIds: ids })} extra={newCo === null ? <button type="button" className="cp-new" onClick={() => setNewCo(v.companyName || "")}>＋ 新しい企業</button> : <span className="row sx-nw"><input type="text" value={newCo} placeholder="企業の名前" aria-label="企業の名前" onChange={e => setNewCo(e.target.value)} /><Btn kind="sm" disabled={!newCo.trim() || !!busy} onClick={async () => { setBusy("co"); setErr(""); try { const r = await apiPost("/companies", { name: newCo.trim() }); setCompanies(l => [...l, { companyId: r.companyId, name: newCo.trim() }]); set({ companyIds: [...v.companyIds, r.companyId], companyName: "" }); setNewCo(null); } catch (e) { setErr(errText(e, "企業を作れませんでした")); } finally { setBusy(""); } }}>作る</Btn><Btn kind="ghost sm" onClick={() => setNewCo(null)}>やめる</Btn></span>} /></div>
       <div className="st-fg"><label className="field">開始日<input type="date" value={v.startDate} onChange={e => set({ startDate: e.target.value })} /></label><label className="field">終了日<input type="date" value={v.endDate} onChange={e => set({ endDate: e.target.value })} /></label></div>
       <div className="ce-g3"><label className="field">研修の曜日<select className="in" value={v.week} onChange={e => set({ week: e.target.value })}>{Object.keys(WEEK).map(k => <option key={k}>{k}</option>)}</select></label><label className="field">始まり<input type="time" value={v.clockIn} onChange={e => set({ clockIn: e.target.value })} /></label><label className="field">終わり<input type="time" value={v.clockOut} onChange={e => set({ clockOut: e.target.value })} /></label></div>
       <div className="row"><label className="st-ck"><input type="checkbox" checked={v.noHolidays} onChange={e => set({ noHolidays: e.target.checked })} />祝日を休みにする</label><Chip tone={days.length ? "mk" : "warn"}>研修日 {days.length} 日</Chip></div>

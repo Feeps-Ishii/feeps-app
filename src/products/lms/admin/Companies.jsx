@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { courseCos } from "../parts/CompanyPick.jsx";
 import { apiDelete, apiGet, apiPost, apiPut } from "../../../api.js";
 import { Btn, Card, Chip, ListTool, Modal, matchName } from "../parts/ui.jsx";
 import { arr, errText } from "../staff/common.js";
@@ -137,7 +138,7 @@ export default function AdminCompanies({ go, say }) {
       <div className="head"><div><div className="eyebrow">企業 {st.cos.length}</div><h1 className="h1">企業</h1></div><span className="r"><Btn kind="sm" onClick={() => setAdding(true)}>企業を足す</Btn></span></div>
       <Card className=""><div className="scroll"><table className="tbl"><thead><tr><th>企業</th><th>メールの @</th><th>企業担当者</th><th>受講生</th><th>コース</th><th /></tr></thead><tbody>
         {st.cos.map((c, i) => {
-          const us = st.users.filter(u => u.company === c.companyId), contacts = us.filter(u => u.role === "client"), courses = st.courses.filter(x => x.companyId === c.companyId);
+          const us = st.users.filter(u => u.company === c.companyId), contacts = us.filter(u => u.role === "client"), courses = st.courses.filter(x => courseCos(x).includes(c.companyId));
           return (
             <tr key={c.companyId}>
               <td><span className="ua-n"><span className={`co-av c-${cats[i % 5]}`}>{String(c.name).slice(0, 1)}</span><button type="button" className="lnk adcn" onClick={() => setEdit(c)}>{c.name}</button></span></td>
@@ -151,8 +152,8 @@ export default function AdminCompanies({ go, say }) {
         })}
         {!st.cos.length && <tr><td colSpan={6}><Chip>なし</Chip></td></tr>}
       </tbody></table></div></Card>
-      {issue && <IssueAccounts key={issue.companyId} co={issue} users={st.users} courses={st.courses.filter(x => x.companyId === issue.companyId)} onClose={() => setIssue(null)} onRoster={() => { setRosterFor(issue); setIssue(null); }} />}
-      {rosterFor && <RosterPick courses={st.courses.filter(x => x.companyId === rosterFor.companyId)} onClose={() => { setRosterFor(null); load(); }} onDone={() => { setRosterFor(null); load(); }} />}
+      {issue && <IssueAccounts key={issue.companyId} co={issue} users={st.users} courses={st.courses.filter(x => courseCos(x).includes(issue.companyId))} onClose={() => setIssue(null)} onRoster={() => { setRosterFor(issue); setIssue(null); }} />}
+      {rosterFor && <RosterPick courses={st.courses.filter(x => courseCos(x).includes(rosterFor.companyId))} onClose={() => { setRosterFor(null); load(); }} onDone={() => { setRosterFor(null); load(); }} />}
       {adding && <AddCompany onClose={() => setAdding(false)} onDone={load} onCourse={id => { setAdding(false); setMaking(id); }} />}
       {edit && <Edit co={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); say?.("保存しました"); load(); }} />}
       {contact && <NewUser companies={st.cos} courses={st.courses} initial={{ email: contact.domain ? `@${contact.domain}` : "", role: "client", company: contact.companyId }} onClose={() => setContact(null)} onDone={() => { setContact(null); say?.("企業担当者を足しました"); load(); }} />}
