@@ -356,8 +356,8 @@ function StaffFolder({ role, say, view = "all" }) {
                 const sid = `course#${c.courseId}`, on = !!open[c.courseId];
                 return (
                   <React.Fragment key={c.courseId}>
-                    <button type="button" className="fs-c" aria-expanded={on} onClick={() => { if (on && cur?.sid !== sid) { go(sid); return; } if (on) { setOpen(o => ({ ...o, [c.courseId]: false })); return; } go(sid); }}><i aria-hidden="true">{on ? "▾" : "▸"}</i><span className="folder" aria-hidden="true" /><span>{c.name || c.courseId}</span></button>
-                    {on && <div className="fs-kids">{spaces[sid] === null ? <Chip tone="bad">確認できません</Chip> : <>{rootBtn(sid, "いちばん上")}{treeKids(sid, ROOT)}</>}</div>}
+                    <button type="button" className="fs-c" aria-expanded={on} aria-current={cur?.sid === sid && cur.id === ROOT ? "true" : undefined} onClick={() => { if (on && (cur?.sid !== sid || cur.id !== ROOT)) { go(sid); return; } if (on) { setOpen(o => ({ ...o, [c.courseId]: false })); return; } go(sid); }}><i aria-hidden="true">{on ? "▾" : "▸"}</i><span className="folder" aria-hidden="true" /><span>{c.name || c.courseId}</span></button>
+                    {on && <div className="fs-kids">{spaces[sid] === null ? <Chip tone="bad">確認できません</Chip> : treeKids(sid, ROOT)}</div>}
                   </React.Fragment>
                 );
               })}

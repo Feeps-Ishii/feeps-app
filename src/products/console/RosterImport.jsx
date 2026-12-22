@@ -128,7 +128,7 @@ export default function RosterImport({ course, admin = true, onClose, onDone, in
   }
 
   return (
-    <div className="dhc-shade dhc-center" onMouseDown={e => { if (e.target === e.currentTarget && !busy && !confirm) onClose(); }}>
+    <div className="dhc-shade dhc-center">
       <section className="dhc-modal dhc-roster" role="dialog" aria-modal="true" aria-label="お客様の名簿で登録">
         <header><b>お客様の名簿で登録 ・ {course.name}</b><button type="button" onClick={onClose} aria-label="閉じる">×</button></header>
         <div className="in">

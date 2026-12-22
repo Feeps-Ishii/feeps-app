@@ -70,7 +70,7 @@ export function PracticeDrawer({ title, qs, metaOf, start, onDone, onClose, onOp
   const x = qs[Math.min(cur, qs.length - 1)], dn = qs.filter(y => y.done).length, k = keyOf(x), h = hintsN[k] || 0, m = metaOf(x.setId), hints = x.q.hints || [], a = !!ansOpen[k], hasAns = m.showAnswers && !!x.q.answer;
   useEffect(() => { const e = v => v.key === "Escape" && onClose(); window.addEventListener("keydown", e); return () => window.removeEventListener("keydown", e); }, [onClose]);
   return (
-    <div className="shade" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="shade">
       <Style />
       <section className="drawer" role="dialog" aria-modal="true" aria-label="練習問題">
         <header><b>練習問題 ・ {title}</b><Chip tone={dn === qs.length ? "ok" : ""}>できた {dn} / {qs.length}</Chip><button type="button" className="x" aria-label="閉じる" onClick={onClose}>×</button></header>

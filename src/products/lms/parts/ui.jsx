@@ -142,12 +142,12 @@ export function Soon({ k, label }) {
 // 窓：Esc と外側で閉じる
 export function Modal({ title, width, onClose, footer, children }) {
   useEffect(() => {
-    const onKey = e => { if (e.key === "Escape") onClose(); };
+    const onKey = e => { if (e.key === "Escape" && !e.isComposing) onClose(); }; // 変換中の Esc では閉じない
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="lms-shade" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="lms-shade">{/* 外を押しても閉じない（2026-12-22 ユーザー指定：作成中にまちがえて閉じないように。閉じるのは × と「やめる」） */}
       <section className="lms-modal" role="dialog" aria-modal="true" aria-label={title} style={width ? { "--mw": `${width}px` } : undefined}>
         <header><b>{title}</b><button type="button" aria-label="閉じる" onClick={onClose}>×</button></header>
         <div className="in">{children}</div>

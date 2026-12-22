@@ -383,7 +383,7 @@ export default function AiLessonDesigner({ onOpenCourseManager }) {
 
       {/* ---- Lessonの中身（「開く」） ---- */}
       {detailLesson && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8" style={{ background: "rgba(21,26,44,.42)" }} onClick={() => setDetailLessonId("")}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8" style={{ background: "rgba(21,26,44,.42)" }}>
           <div className="w-full max-w-[720px] rounded-2xl" style={{ background: NOVA.card, boxShadow: NOVA.shadowMd }} onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3 border-b p-5" style={{ borderColor: C.line }}>
               <div className="min-w-0">

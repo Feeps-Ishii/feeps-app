@@ -242,7 +242,7 @@ export default function AssistPanel({ ask, courses, role, onClose, onNavigate, o
   }, [onClose]);
 
   return (
-    <div className="dhc-shade" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="dhc-shade">
       <section className="dhc-panel" role="dialog" aria-modal="true" aria-label="頼んだこと">
         <header><b>頼んだこと</b><button type="button" onClick={onClose} aria-label="閉じる">×</button></header>
         <div className="in">

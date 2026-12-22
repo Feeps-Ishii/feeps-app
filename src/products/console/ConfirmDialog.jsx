@@ -18,7 +18,7 @@ export default function ConfirmDialog({ title, rows = [], warn = "", children, r
     setBusy(false);
   }
   return (
-    <div className="dhc-shade dhc-center" onMouseDown={e => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <div className="dhc-shade dhc-center">
       <section className="dhc-modal" role="dialog" aria-modal="true" aria-label={title}>
         <header><b>{title}</b><button type="button" onClick={onClose} aria-label="閉じる" disabled={busy}>×</button></header>
         <div className="in">

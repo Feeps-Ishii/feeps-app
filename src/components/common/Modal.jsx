@@ -47,7 +47,7 @@ export default function Modal({ title, desc, onClose, children, footer, size = "
   });
 
   return createPortal(
-    <div className="feeps-modal-overlay fixed inset-0 flex items-end justify-center p-0 sm:items-start sm:p-4" style={{ background: "rgba(14,15,19,.55)", zIndex: Z.modal }} onClick={requestClose} role="dialog" aria-modal="true" aria-label={title}>
+    <div className="feeps-modal-overlay fixed inset-0 flex items-end justify-center p-0 sm:items-start sm:p-4" style={{ background: "rgba(14,15,19,.55)", zIndex: Z.modal }} role="dialog" aria-modal="true" aria-label={title}>
       <div className="feeps-modal-panel feeps-modal-sheet flex w-full flex-col rounded-t-2xl sm:rounded-xl" style={{ maxWidth: SIZES[size] || SIZES.md, maxHeight: "85dvh", background: T.bgSurface, border: `1px solid ${T.border}` }} onClick={e => e.stopPropagation()}>
         <div className="flex shrink-0 items-start justify-between gap-3 px-5 py-4" style={{ borderBottom: `1px solid ${T.border}` }}>
           <div className="min-w-0">

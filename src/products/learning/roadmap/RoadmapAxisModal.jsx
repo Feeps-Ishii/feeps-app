@@ -31,7 +31,6 @@ export default function RoadmapAxisModal({ axis, items, recommendations, saving,
     <div
       className="fixed inset-0 z-50 grid place-items-center p-5"
       style={{ background: "rgba(20,24,32,.42)" }}
-      onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div role="dialog" aria-modal="true" aria-label={`${axis}の中身`}
         className="flex max-h-full w-full max-w-[560px] flex-col overflow-hidden rounded-2xl"

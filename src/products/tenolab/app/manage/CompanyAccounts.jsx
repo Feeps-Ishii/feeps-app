@@ -225,7 +225,7 @@ export default function CompanyAccounts({ companyId = "", companyName = "", peri
         </div>
       )}
       {del && (
-        <div className="co-del-dlg" onClick={e => { if (e.target === e.currentTarget && !del.busy) setDel(null); }}>
+        <div className="co-del-dlg">
           <div className="card cac-dlg" role="dialog" aria-modal="true" aria-labelledby="cac-dlg-h">
             <h2 id="cac-dlg-h">{del.u.name || del.u.email} を完全に消しますか？</h2>
             <div className="cac-who"><b>{del.u.name || "—"}</b><span className="mono">{del.u.email}</span>{coName(del.u.company) && <span className="muted">{coName(del.u.company)}</span>}</div>

@@ -2408,7 +2408,7 @@ function Tests({ role, go }) {
             </div></div></div>
       ))}</Card>)}</div>
       {assignTest && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.4)" }} onClick={() => !assignBusy && setAssignTest(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.4)" }}>
           <div className="w-full max-w-lg rounded-2xl p-5" style={{ background: "#fff", border: `1px solid ${T.border}` }} onClick={e => e.stopPropagation()}>
             <div className="mb-1 flex items-start justify-between gap-3">
               <h3 className="font-bold leading-snug" style={{ color: T.textPrimary }}>「{assignTest.title}」を出すコースと単元</h3>
@@ -2462,7 +2462,7 @@ function Tests({ role, go }) {
         </div>
       )}
       {results && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.4)" }} onClick={closeResults}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.4)" }}>
           <div className="w-full max-w-md rounded-2xl p-5" style={{ background: "#fff", border: `1px solid ${T.border}` }} onClick={e => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="font-bold leading-snug" style={{ color: T.textPrimary }}>{results.test.title} の結果</h3>

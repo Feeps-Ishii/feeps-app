@@ -640,7 +640,7 @@ export default function CaseFlow({ item, premium, back, progress, onReload, onRe
         {accepted && onReset && <button type="button" className="cf-withdraw-btn" onClick={() => setWithdraw({ open: true, busy: false, err: "" })}>参画を中断する</button>}
       </div>
       {withdraw.open && (
-        <div className="cf-bmodal" role="dialog" aria-modal="true" aria-labelledby="cf-wd-title" onClick={e => { if (e.target === e.currentTarget && !withdraw.busy) setWithdraw({ open: false, busy: false, err: "" }); }} onKeyDown={e => { if (e.key === "Escape" && !withdraw.busy) setWithdraw({ open: false, busy: false, err: "" }); }}>
+        <div className="cf-bmodal" role="dialog" aria-modal="true" aria-labelledby="cf-wd-title" onKeyDown={e => { if (e.key === "Escape" && !withdraw.busy) setWithdraw({ open: false, busy: false, err: "" }); }}>
           <div className="box cf-wd">
             <div className="mh"><b id="cf-wd-title">参画を中断しますか？</b></div>
             <div className="bd">
@@ -676,7 +676,7 @@ export default function CaseFlow({ item, premium, back, progress, onReload, onRe
         {sidePanel}
       </div>
       {briefBig && (
-        <div className="cf-bmodal" role="dialog" aria-modal="true" aria-label="案件の概要" onClick={e => { if (e.target === e.currentTarget) setBriefMode("off"); }} onKeyDown={e => { if (e.key === "Escape") setBriefMode("off"); }}>
+        <div className="cf-bmodal" role="dialog" aria-modal="true" aria-label="案件の概要" onKeyDown={e => { if (e.key === "Escape") setBriefMode("off"); }}>
           <div className="box">
             <div className="mh"><b>案件の概要</b><span className="sp" /><button type="button" className="cf-tomini" onClick={() => setBriefMode("side")}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M14 4v16" /><path d="M9 10l-3 2 3 2" /></svg>右に小さく表示</button><button type="button" className="btn ghost" autoFocus onClick={() => setBriefMode("off")}>閉じる ×</button></div>
             <div className="bd"><CaseBrief item={item} accepted compact page={sidePage} onPage={setSidePage} /></div>

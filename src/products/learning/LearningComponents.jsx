@@ -108,7 +108,7 @@ function LearningEmptyAction({ title, desc, cta, onClick, icon: Icon = BookOpen,
 
 function ElCompletionModal({ course, onClose, onGoTalent }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.55)" }} onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.55)" }}>
       <div className="relative w-full max-w-sm rounded-3xl bg-white p-8 text-center shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full" style={{ background: `${course.color}18` }}>
           <Award size={40} style={{ color: course.color }} />

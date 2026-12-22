@@ -35,7 +35,7 @@ export default function VerifyPrompt({ auth, go, page }) {
   function later() { seen(); setOpen(false); }
   function toProfile() { seen(); write(sessionStorage, PROFILE_INTENT_KEY, fake ? "change" : "verify"); setOpen(false); go("#/profile"); }
   return (
-    <div className="vp-scrim" onClick={e => { if (e.target === e.currentTarget) later(); }}>
+    <div className="vp-scrim">
       <div className="vp" role="dialog" aria-modal="true" aria-labelledby="vp-t">
         <span className="vp-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg></span>
         <h2 id="vp-t">{fake ? "メールアドレスを登録しましょう" : "メールアドレスを確認しましょう"}</h2>

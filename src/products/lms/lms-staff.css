@@ -348,7 +348,7 @@
 .lms .fs-sec:first-child { padding-top: 4px }
 .lms .fs-n, .lms .fs-c { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; border-radius: 8px; padding: 7px 8px; text-align: left; color: var(--ink); font-size: 13.5px; font-weight: 700 }
 .lms .fs-n:hover, .lms .fs-c:hover { background: var(--soft) }
-.lms .fs-n[aria-current="true"] { background: var(--marker-soft); color: var(--mk-ink) }
+.lms .fs-n[aria-current="true"], .lms .fs-c[aria-current="true"] { background: var(--marker-soft); color: var(--mk-ink) }
 .lms .fs-n em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted) }
 .lms .fs-c > span:not(.chip) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 }
 .lms .fs-c i { font-style: normal; width: 12px; color: var(--muted) }

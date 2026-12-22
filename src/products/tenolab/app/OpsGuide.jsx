@@ -38,7 +38,7 @@ export default function OpsGuide({ onClose }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="ops-guide" role="dialog" aria-modal="true" aria-labelledby="ops-guide-t" onClick={e => { if (e.target === e.currentTarget) onClose?.(); }}>
+    <div className="ops-guide" role="dialog" aria-modal="true" aria-labelledby="ops-guide-t">
       <div className="og-box" ref={box} tabIndex={-1}>
         <div className="og-h"><b id="ops-guide-t">操作について</b><button type="button" className="og-x" aria-label="閉じる" onClick={onClose}>×</button></div>
         <div className="og-seg" role="tablist">

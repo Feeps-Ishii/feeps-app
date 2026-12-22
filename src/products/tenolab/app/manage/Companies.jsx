@@ -101,7 +101,7 @@ export default function Companies({ go, companyId, tab = "", topics }) {
         {FILTERS.map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={filter === k} onClick={() => setFilter(k)}>{l}</button>)}
       </div>
       {del && (
-        <div className="co-del-dlg" role="dialog" aria-modal="true" aria-labelledby="co-del-t" onClick={() => !del.busy && setDel(null)}>
+        <div className="co-del-dlg" role="dialog" aria-modal="true" aria-labelledby="co-del-t">
           <div className="card msec" onClick={e => e.stopPropagation()}>
             <h2 id="co-del-t">「{del.c.name}」を削除しますか？</h2>
             <p className="muted" style={{ margin: 0, fontSize: 13 }}>元に戻せません</p>
