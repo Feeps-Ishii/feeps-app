@@ -9,12 +9,14 @@ import { Btn, Card, Chip, FileIcon, Modal } from "../parts/ui.jsx";
 import { arr, errText, md, saveXlsx } from "../staff/common.js";
 import { TestFileModal } from "../staff/TestFile.jsx";
 import { LitModal, qtyOf, useLib } from "./Library.jsx";
+import SharedPick, { sharedFile } from "./SharedPick.jsx";
 import { SORTS, UnitKinds, matches, sortUnits, useShelf } from "./unitShelf.jsx";
 
 /* 単元（2026-11-24 作り直し、モック docs/design/mockups/devhub-lms-2026-10/lms-units.html）：
    全コース共通の単元を 1 つの一覧で持つ。単元の中に資料・テスト・練習問題をまとめて置き、コースは必要な単元を足して組む
    （足した時点でコースへ写す。あとで単元を直してもコースには届かない）。前のカリキュラム → 単元の 2 段はやめた。
-   変えたらすぐ保存する。API は /curriculum-library。資料の実体は共有フォルダの「カリキュラムの資料」（講師まで）に置く */
+   変えたらすぐ保存する。API は /curriculum-library。資料の実体は共有フォルダの「カリキュラムの資料」（講師まで）に置く。
+   2026-12-22：共有フォルダから選べる（資料はつなぐだけ＝linked。外しても共有フォルダのファイルは消さない。テスト・練習問題は選んだファイルを読み込んで作る） */
 
 const FOLDER = "カリキュラムの資料";
 const newUnit = () => ({ id: makeLocalId("su"), title: "新しい単元", goals: [], content: "", exercises: [], testIds: [], pracIds: [], files: [], at: todayStr() });
@@ -103,6 +105,7 @@ export default function CurriculumShelf({ say, go }) {
   };
   const removeFile = async f => {
     setErr("");
+    if (f.linked) { setU({ files: arr(U.files).filter(x => x.nodeId !== f.nodeId) }); return; }
     try { await apiDelete(`/library/nodes/${encodeURIComponent(f.nodeId)}?spaceId=shared`); } catch (e) { setErr(errText(e, "消せませんでした")); return; }
     setU({ files: arr(U.files).filter(x => x.nodeId !== f.nodeId) });
   };
@@ -111,6 +114,12 @@ export default function CurriculumShelf({ say, go }) {
     const tab = window.open("", "_blank");
     try { const r = await apiGet(`/library/download?spaceId=shared&nodeId=${encodeURIComponent(f.nodeId)}`); if (tab) tab.location.href = r.url; else window.open(r.url, "_blank"); }
     catch { if (tab) tab.close(); setErr("開けませんでした"); }
+  };
+  // 共有フォルダのファイル → テスト・練習問題を作る窓へ
+  const fromShared = async (kind, n) => {
+    setDlg(null); setBusy(true); setErr("");
+    try { const f = await sharedFile(n); setDlg({ kind, initial: { prob: f } }); }
+    catch (e) { setErr(errText(e, "ファイルを読めませんでした")); } finally { setBusy(false); }
   };
   const saveEdit = () => {
     const d = dlg, name = String(d.name || "").trim();
@@ -161,8 +170,11 @@ export default function CurriculumShelf({ say, go }) {
         </Modal>
       )}
       {dlg?.kind === "pick" && U && <PickModal kind={dlg.pick} lib={libOf(dlg.pick)} has={arr(U[dlg.pick === "test" ? "testIds" : "pracIds"])} onClose={() => setDlg(null)} onPick={ids => { const key = dlg.pick === "test" ? "testIds" : "pracIds"; setU({ [key]: [...arr(U[key]), ...ids] }); setDlg(null); }} />}
-      {dlg?.kind === "tnew" && U && <TestFileModal onClose={() => setDlg(null)} onSaved={(t, s) => { setDlg(null); setU({ testIds: [...arr(U.testIds), t.testId] }); tests.reload(); say?.(s === "published" ? `「${t.title}」を公開しました` : `「${t.title}」を下書きで保存しました`); }} />}
-      {dlg?.kind === "pnew" && U && <CreateModal courseId="common" onClose={() => setDlg(null)} onMade={(id, s) => { setDlg(null); setU({ pracIds: [...arr(U.pracIds), id] }); pracs.reload(); say?.(s === "published" ? "練習問題を公開しました" : "練習問題を下書きで保存しました"); }} />}
+      {dlg?.kind === "share" && U && <SharedPick title={dlg.pick === "doc" ? "共有フォルダから資料をつなぐ" : dlg.pick === "test" ? "共有フォルダからテストを作る" : "共有フォルダから練習問題を作る"} multi={dlg.pick === "doc"}
+        accept={dlg.pick === "test" ? /\.(docx|xlsx|xls|csv)$/i : dlg.pick === "prac" ? /\.docx$/i : null} has={dlg.pick === "doc" ? arr(U.files).map(f => f.nodeId) : []} onClose={() => setDlg(null)}
+        onPick={ns => { if (dlg.pick === "doc") { setU({ files: [...arr(U.files), ...ns.map(n => ({ nodeId: n.nodeId, name: n.name, sizeBytes: n.sizeBytes, at: todayStr(), linked: true }))] }); setDlg(null); say?.(`${ns.length} ファイルをつなぎました`); } else fromShared(dlg.pick === "test" ? "tnew" : "pnew", ns[0]); }} />}
+      {dlg?.kind === "tnew" && U && <TestFileModal initial={dlg.initial} onClose={() => setDlg(null)} onSaved={(t, s) => { setDlg(null); setU({ testIds: [...arr(U.testIds), t.testId] }); tests.reload(); say?.(s === "published" ? `「${t.title}」を公開しました` : `「${t.title}」を下書きで保存しました`); }} />}
+      {dlg?.kind === "pnew" && U && <CreateModal courseId="common" initial={dlg.initial} onClose={() => setDlg(null)} onMade={(id, s) => { setDlg(null); setU({ pracIds: [...arr(U.pracIds), id] }); pracs.reload(); say?.(s === "published" ? "練習問題を公開しました" : "練習問題を下書きで保存しました"); }} />}
       {lit && <LitModal kind={lit.kind} row={lit.row} courses={libOf(lit.kind).courses} cats={[...new Set(libOf(lit.kind).rows.map(x => x.cat).filter(Boolean))]} say={say} onClose={() => setLit(null)} onChanged={libOf(lit.kind).reload} onEdit={r => { setLit(null); if (lit.kind === "prac") setEditPrac(r.id); else go?.("ltest"); }} />}
     </>
   );
@@ -193,12 +205,12 @@ export default function CurriculumShelf({ say, go }) {
         )}
         <div className="lu-three">
           {box("doc", "doc", "資料", arr(U.files).length,
-            arr(U.files).map(f => <div key={f.nodeId} className="lu-it"><FileIcon name={f.name} /><button type="button" className="lu-nm" onClick={() => openFile(f)}><b>{f.name}</b><small className="num">{f.at ? `${md(f.at)} ・ ` : ""}{fmtSize(f.sizeBytes)}</small></button><button type="button" className="x2" aria-label={`${f.name} を消す`} onClick={() => removeFile(f)}>×</button></div>),
-            <label className={`lu-drop${busy ? " off" : ""}`}>{busy ? "置いています" : "ファイルを選ぶ ・ ここに置く"}<input type="file" multiple className="lms-sr" disabled={busy} onChange={e => { const fs = [...(e.target.files || [])]; e.target.value = ""; if (fs.length) upload(fs); }} /></label>, true)}
+            arr(U.files).map(f => <div key={f.nodeId} className="lu-it"><FileIcon name={f.name} /><button type="button" className="lu-nm" onClick={() => openFile(f)}><b>{f.name}</b><small className="num">{f.linked ? "共有フォルダ ・ " : ""}{f.at ? `${md(f.at)} ・ ` : ""}{fmtSize(f.sizeBytes)}</small></button><button type="button" className="x2" aria-label={f.linked ? `${f.name} を外す` : `${f.name} を消す`} onClick={() => removeFile(f)}>×</button></div>),
+            <><label className={`lu-drop${busy ? " off" : ""}`}>{busy ? "置いています" : "ファイルを選ぶ ・ ここに置く"}<input type="file" multiple className="lms-sr" disabled={busy} onChange={e => { const fs = [...(e.target.files || [])]; e.target.value = ""; if (fs.length) upload(fs); }} /></label><Btn kind="ghost sm" disabled={busy} onClick={() => setDlg({ kind: "share", pick: "doc" })}>共有フォルダから</Btn></>, true)}
           {box("tst", "test", "テスト", arr(U.testIds).length, arr(U.testIds).map(id => linkRow("test", id)),
-            <><Btn kind="ghost sm" onClick={() => setDlg({ kind: "pick", pick: "test" })}>＋ 一覧から</Btn><Btn kind="ghost sm" onClick={() => setDlg({ kind: "tnew" })}>資料から作る</Btn></>)}
+            <><Btn kind="ghost sm" onClick={() => setDlg({ kind: "pick", pick: "test" })}>＋ 一覧から</Btn><Btn kind="ghost sm" onClick={() => setDlg({ kind: "tnew" })}>資料から作る</Btn><Btn kind="ghost sm" disabled={busy} onClick={() => setDlg({ kind: "share", pick: "test" })}>共有フォルダから</Btn></>)}
           {box("prc", "prac", "練習問題", arr(U.pracIds).length, arr(U.pracIds).map(id => linkRow("prac", id)),
-            <><Btn kind="ghost sm" onClick={() => setDlg({ kind: "pick", pick: "prac" })}>＋ 一覧から</Btn><Btn kind="ghost sm" onClick={() => setDlg({ kind: "pnew" })}>Word から作る</Btn></>)}
+            <><Btn kind="ghost sm" onClick={() => setDlg({ kind: "pick", pick: "prac" })}>＋ 一覧から</Btn><Btn kind="ghost sm" onClick={() => setDlg({ kind: "pnew" })}>Word から作る</Btn><Btn kind="ghost sm" disabled={busy} onClick={() => setDlg({ kind: "share", pick: "prac" })}>共有フォルダから</Btn></>)}
         </div>
         {dialogs}
       </div>

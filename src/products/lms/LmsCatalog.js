@@ -5,17 +5,17 @@
 export const LMS_GROUPS = {
   trainee: [
     ["day", "毎日", [["home", "ホーム"], ["report", "日報"], ["att", "勤怠"]]],
-    ["learn", "研修", [["cur", "カリキュラム"], ["test", "テスト"], ["prac", "練習問題"], ["dev", "個人開発"], ["doc", "フォルダ"], ["team", "チーム"]]],
+    ["learn", "研修", [["cur", "カリキュラム"], ["test", "テスト"], ["prac", "練習問題"], ["chk", "チェックシート"], ["dev", "個人開発"], ["doc", "フォルダ"], ["team", "チーム"]]],
     ["me", "自分用", [["note", "ノート"], ["goal", "目標"]]],
   ],
   instructor: [
     ["day", "毎日", [["home", "ホーム"], ["task", "タスク"], ["report", "日報"], ["att", "勤怠"]]],
     ["learn", "研修", [["cur", "カリキュラム"], ["test", "テスト"], ["prac", "練習問題"], ["doc", "フォルダ"], ["dev", "個人開発"]]],
-    ["room", "教室", [["ann", "お知らせ"], ["team", "チーム"], ["seat", "席替え"], ["people", "受講生"], ["eval", "評価表"], ["done", "修了レポート"], ["setting", "コースの設定"]]],
+    ["room", "教室", [["ann", "お知らせ"], ["team", "チーム"], ["seat", "席替え"], ["people", "受講生"], ["chk", "チェックシート"], ["eval", "評価表"], ["done", "修了レポート"], ["setting", "コースの設定"]]],
   ],
   client: [
     ["day", "毎日", [["home", "ホーム"], ["report", "日報"], ["att", "勤怠"]]],
-    ["state", "研修の様子", [["state", "様子"], ["people", "受講生"], ["eval", "評価表"], ["done", "修了レポート"]]],
+    ["state", "研修の様子", [["state", "様子"], ["people", "受講生"], ["chk", "チェックシート"], ["eval", "評価表"], ["done", "修了レポート"]]],
     ["talk", "連絡", [["ann", "お知らせ"]]],
     ["grant", "助成金", [["grant", "助成金"]]],
   ],
@@ -30,9 +30,9 @@ export const LMS_GROUPS = {
 
 // まだ作り直していない画面は、今の画面（TrainingProduct などの view）をそのまま中に出す。null は今の画面にも無いもの
 export const LMS_LEGACY = {
-  trainee: { home: "home", report: "reports", att: "attendance", cur: "curriculum", test: "tests", prac: "practice", dev: "devreview", doc: "materials", team: "teams", note: "notes", goal: "goals" },
-  instructor: { home: "home", task: null, report: "reports", att: "attendance", cur: "curriculum", test: "tests", prac: "practice", doc: "materials", dev: "devreview", ann: "announcements", team: "teams", seat: "seating", people: "trainees", eval: null, done: "completion", setting: null },
-  client: { home: "home", report: "reports", att: "state", state: "state", people: "trainees", eval: "evaluation", done: "completion", ann: "announcements", grant: "grants" },
+  trainee: { home: "home", report: "reports", att: "attendance", cur: "curriculum", test: "tests", prac: "practice", chk: null, dev: "devreview", doc: "materials", team: "teams", note: "notes", goal: "goals" },
+  instructor: { home: "home", task: null, report: "reports", att: "attendance", cur: "curriculum", test: "tests", prac: "practice", doc: "materials", dev: "devreview", ann: "announcements", team: "teams", seat: "seating", people: "trainees", chk: null, eval: null, done: "completion", setting: null },
+  client: { home: "home", report: "reports", att: "state", state: "state", people: "trainees", chk: null, eval: "evaluation", done: "completion", ann: "announcements", grant: "grants" },
   admin: { home: "home", cos: "companies", users: "users", sann: "announcements", course: "courses", lcur: "curriculum", ltest: "tests", lprac: "practice", cdoc: "materials", doc: "materials", ana: "analytics", grant: "grants" },
 };
 

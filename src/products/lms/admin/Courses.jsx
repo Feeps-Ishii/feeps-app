@@ -6,6 +6,7 @@ import { Btn, Card, Chip, ListTool, Modal, matchName } from "../parts/ui.jsx";
 import { arr, errText, md, useRoster } from "../staff/common.js";
 import { normalizeCurriculumSections } from "../../training/TrainingComponents.jsx";
 import StaffPeople from "../staff/People.jsx";
+import StaffCheck from "../staff/Check.jsx";
 import CompanyPick, { courseCos, cosLabel } from "../parts/CompanyPick.jsx";
 import InstructorCurriculum from "../instructor/Curriculum.jsx";
 import InstructorPractice from "../instructor/Practice.jsx";
@@ -37,7 +38,7 @@ function useCourseCounts(courseId) {
 
 const cnt = v => (v === undefined ? "…" : v === null ? "—" : v);
 
-// 管理者のコースの管理（モック lms-course-manage.html 案B）：コースの頭＋左のメニュー（概要・カリキュラム・テスト・練習問題・受講生・設定）
+// 管理者のコースの管理（モック lms-course-manage.html 案B）：コースの頭＋左のメニュー（概要・カリキュラム・テスト・練習問題・チェックシート・受講生・設定）
 function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initialRoster, rosterOpen, warn }) {
   const today = todayStr();
   const [view, setView] = useState("top");
@@ -59,7 +60,7 @@ function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initi
   const open = (k, sub) => { if (sub) setCfgTab(sub); setView(k); setMenu(false); window.scrollTo?.(0, 0); };
   const inner = k => { if (k === "test" || k === "prac" || k === "cur") open(k); else if (k === "doc") go("cdoc"); else go(k); };
   const miss = su.length - done;
-  const nav = [["top", "概要", miss > 0 && !live ? <span className="cm-al num">{miss}</span> : null], ["cur", "カリキュラム", cnt(n.units)], ["test", "テスト", cnt(n.tests)], ["prac", "練習問題", cnt(n.prac)], ["ppl", "受講生", c.traineeCount ?? "—"], ["cfg", "設定", null]];
+  const nav = [["top", "概要", miss > 0 && !live ? <span className="cm-al num">{miss}</span> : null], ["cur", "カリキュラム", cnt(n.units)], ["test", "テスト", cnt(n.tests)], ["prac", "練習問題", cnt(n.prac)], ["chk", "チェックシート", null], ["ppl", "受講生", c.traineeCount ?? "—"], ["cfg", "設定", null]];
 
   const head = (
     <>
@@ -146,6 +147,7 @@ function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initi
     cur: <InstructorCurriculum key={c.courseId} role="instructor" go={inner} say={say} />,
     test: <StaffTests key={c.courseId} role="instructor" go={inner} say={say} />,
     prac: <InstructorPractice key={c.courseId} say={say} />,
+    chk: <StaffCheck key={c.courseId} role="admin" say={say} />,
     ppl: <StaffPeople key={c.courseId} role="admin" go={go} say={say} />,
     cfg: <>
       <InstructorSetting key={`${c.courseId}-${cfgTab}`} role="admin" initialTab={cfgTab} say={say} />

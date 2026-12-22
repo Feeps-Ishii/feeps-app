@@ -9,6 +9,7 @@ export const LMS_SCREENS = {
     cur: lazy(() => import("./trainee/Curriculum.jsx")),
     test: lazy(() => import("./trainee/Tests.jsx")),
     prac: lazy(() => import("./trainee/Practice.jsx")),
+    chk: lazy(() => import("./trainee/Check.jsx")),
     dev: lazy(() => import("./trainee/Dev.jsx")),
     doc: lazy(() => import("./trainee/Folder.jsx")),
     team: lazy(() => import("./trainee/Team.jsx")),
@@ -23,6 +24,7 @@ export const LMS_SCREENS = {
     ann: lazy(() => import("./staff/Ann.jsx")),
     people: lazy(() => import("./staff/People.jsx")),
     eval: lazy(() => import("./staff/Eval.jsx")),
+    chk: lazy(() => import("./staff/Check.jsx")),
     done: lazy(() => import("./instructor/Done.jsx")),
     prac: lazy(() => import("./instructor/Practice.jsx")),
     setting: lazy(() => import("./instructor/Setting.jsx")),
@@ -42,6 +44,7 @@ export const LMS_SCREENS = {
     done: lazy(() => import("./client/Done.jsx")),
     ann: lazy(() => import("./staff/Ann.jsx")),
     eval: lazy(() => import("./staff/Eval.jsx")),
+    chk: lazy(() => import("./staff/Check.jsx")),
     grant: lazy(() => import("./staff/Grant.jsx")),
   },
   admin: {
