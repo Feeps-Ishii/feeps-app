@@ -60,7 +60,7 @@ export function SurveyPrompt({ say }) {
     <>
       <Card className="pad sv-p">
         <div><span className="eyebrow">研修アンケート</span><b>研修はいかがでしたか</b></div>
-        <span className="row">{d.answered && <Chip tone="ok">回答済み</Chip>}<Chip>だれの答えかは講師に出ません</Chip><Btn kind={d.answered ? "ghost sm" : "sm"} onClick={() => setOpen(true)}>{d.answered ? "直す" : "答える"}</Btn></span>
+        <span className="row">{d.answered && <Chip tone="ok">回答済み</Chip>}<Chip>だれの答えかは講師に出ません</Chip><Btn kind={d.answered ? "ghost sm" : "sm"} onClick={() => setOpen(true)}>{d.answered ? "修正" : "答える"}</Btn></span>
       </Card>
       {open && (
         <Modal title="研修アンケート" width={560} onClose={() => setOpen(false)} footer={<><Btn kind="ghost" onClick={() => setOpen(false)}>やめる</Btn><Btn disabled={!all || busy} onClick={send}>{busy ? "送っています" : "送る"}</Btn></>}>

@@ -48,14 +48,14 @@ export function LitModal({ kind, row, courses, cats, onClose, onEdit, onChanged,
   const copy = async () => {
     setBusy(true); setErr("");
     try {
-      if (kind === "test") { const { testId, id, createdAt, updatedAt, createdBy, ...rest } = row.raw; await apiPost("/tests", { ...rest, title: `${row.t}（写し）`, status: "draft", courseIds: [], courseId: "", common: true }); }
+      if (kind === "test") { const { testId, id, createdAt, updatedAt, createdBy, ...rest } = row.raw; await apiPost("/tests", { ...rest, title: `${row.t}（コピー）`, status: "draft", courseIds: [], courseId: "", common: true }); }
       else await apiPost(`/practice/${encodeURIComponent(row.id)}/copy?courseId=common`, { toCourseId: "common" });
-      say?.(`${row.t} を写しました`); onChanged(); onClose();
-    } catch (e) { setErr(errText(e, "写せませんでした")); setBusy(false); }
+      say?.(`${row.t} をコピーしました`); onChanged(); onClose();
+    } catch (e) { setErr(errText(e, "コピーできませんでした")); setBusy(false); }
   };
   const used = row.used.map(id => courses.find(c => c.courseId === id)?.name || id);
   return (
-    <Modal title={row.t} width={600} onClose={onClose} footer={<><Btn kind="ghost" onClick={onClose}>閉じる</Btn><Btn kind="ghost" disabled={busy} onClick={copy}>写す</Btn><Btn disabled={busy} onClick={() => onEdit(row)}>直す</Btn></>}>
+    <Modal title={row.t} width={600} onClose={onClose} footer={<><Btn kind="ghost" onClick={onClose}>閉じる</Btn><Btn kind="ghost" disabled={busy} onClick={copy}>コピー</Btn><Btn disabled={busy} onClick={() => onEdit(row)}>修正</Btn></>}>
       <div className="row"><Icon k={kind} size={16} /><Chip>{NAME[kind]}</Chip></div>
       {err && <div className="lms-err" role="alert">{err}</div>}
       <div className="rowsx">

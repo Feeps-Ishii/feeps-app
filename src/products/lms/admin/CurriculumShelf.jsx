@@ -74,7 +74,7 @@ export default function CurriculumShelf({ say, go }) {
   const courseNames = u => arr(u?.usedIn).map(id => courses.find(c => c.courseId === id)?.name).filter(Boolean);
 
   const addUnit = () => { const u = newUnit(); setUnits(l => [u, ...l]); setUnitId(u.id); say?.("単元を足しました"); };
-  const copyUnit = u => { const c = { ...u, id: makeLocalId("su"), title: `${u.title}（写し）`, usedIn: [], at: todayStr() }; setUnits(l => { const i = l.findIndex(x => x.id === u.id); return [...l.slice(0, i + 1), c, ...l.slice(i + 1)]; }); say?.(`${u.title} を写しました`); return c; };
+  const copyUnit = u => { const c = { ...u, id: makeLocalId("su"), title: `${u.title}（コピー）`, usedIn: [], at: todayStr() }; setUnits(l => { const i = l.findIndex(x => x.id === u.id); return [...l.slice(0, i + 1), c, ...l.slice(i + 1)]; }); say?.(`${u.title} をコピーしました`); return c; };
   // 消すのは単元だけ。資料のファイルは共有フォルダに残す（コースからつないでいることがあるため）
   const removeUnits = ids => { setUnits(l => l.filter(u => !ids.includes(u.id))); setPicked(p => p.filter(id => !ids.includes(id))); if (ids.includes(unitId)) setUnitId(""); say?.(ids.length > 1 ? `${ids.length} 単元を消しました` : "単元を消しました"); };
 
@@ -163,7 +163,7 @@ export default function CurriculumShelf({ say, go }) {
         </Modal>
       )}
       {dlg?.kind === "uedit" && (
-        <Modal title="単元を直す" width={520} onClose={() => setDlg(null)} footer={<><Btn kind="ghost" onClick={() => setDlg(null)}>やめる</Btn><Btn onClick={saveEdit}>保存</Btn></>}>
+        <Modal title="単元を修正" width={520} onClose={() => setDlg(null)} footer={<><Btn kind="ghost" onClick={() => setDlg(null)}>やめる</Btn><Btn onClick={saveEdit}>保存</Btn></>}>
           <label className="field">単元名<input type="text" maxLength={100} value={dlg.name} onChange={e => setDlg(d => ({ ...d, name: e.target.value }))} /></label>
           <label className="field">この単元で学ぶ内容<textarea rows={2} value={dlg.content} onChange={e => setDlg(d => ({ ...d, content: e.target.value }))} /></label>
           <label className="field">目標（1 行に 1 つ）<textarea rows={3} value={dlg.goals} onChange={e => setDlg(d => ({ ...d, goals: e.target.value }))} /></label>
@@ -187,8 +187,8 @@ export default function CurriculumShelf({ say, go }) {
         <button type="button" className="lu-back" onClick={() => setUnitId("")}>← 単元</button>
         <div className="head"><h1 className="h1">{U.title || "名前なし"}</h1>
           <span className="r">
-            <Btn kind="ghost sm" onClick={() => setDlg({ kind: "uedit", name: U.title, content: U.content || "", goals: arr(U.goals).join("\n") })}>名前・内容を直す</Btn>
-            <Btn kind="ghost sm" onClick={() => setUnitId(copyUnit(U).id)}>写す</Btn>
+            <Btn kind="ghost sm" onClick={() => setDlg({ kind: "uedit", name: U.title, content: U.content || "", goals: arr(U.goals).join("\n") })}>名前・内容を修正</Btn>
+            <Btn kind="ghost sm" onClick={() => setUnitId(copyUnit(U).id)}>コピー</Btn>
             <Btn kind="sm lu-danger ghost" onClick={() => setDlg({ kind: "del", ids: [U.id] })}>消す</Btn>
           </span>
         </div>
@@ -243,7 +243,7 @@ export default function CurriculumShelf({ say, go }) {
               <input type="checkbox" className="lu-ck" checked={picked.includes(u.id)} aria-label={`${u.title} を選ぶ`} onChange={e => setPicked(p => (e.target.checked ? [...p, u.id] : p.filter(id => id !== u.id)))} />
               <button type="button" className="lu-n" onClick={() => setUnitId(u.id)}><b>{u.title || "名前なし"}</b><small>{n ? <><span className="num">{n}</span> コースで使用</> : "未使用"}</small></button>
               <UnitKinds u={u} />
-              <span className="lu-a"><button type="button" className="lu-ic" onClick={() => copyUnit(u)}>写す</button><button type="button" className="lu-ic del" onClick={() => setDlg({ kind: "del", ids: [u.id] })}>消す</button></span>
+              <span className="lu-a"><button type="button" className="lu-ic" onClick={() => copyUnit(u)}>コピー</button><button type="button" className="lu-ic del" onClick={() => setDlg({ kind: "del", ids: [u.id] })}>消す</button></span>
             </div>
           );
         })}

@@ -316,7 +316,7 @@ export default function StaffTests({ role, go, say }) {
   const remove = async () => { const t = del; setDel(null); setErr(""); try { await apiDelete(`/tests/${testIdOf(t)}`); emitNotificationRefresh(); say?.("消しました"); reload(); } catch (e) { setErr(errText(e, "消せませんでした")); } };
 
   const closeEdit = () => { setEditT(null); if (fromCur) { setFromCur(false); go?.(admin ? "lcur" : "cur"); return; } reload(); };
-  const editModal = editT && <TestEditModal test={editT} unitName={editT.sectionTitle || ""} courseId={courseId || ""} onClose={closeEdit} onSaved={() => { emitNotificationRefresh(); say?.("直しました"); closeEdit(); }} />;
+  const editModal = editT && <TestEditModal test={editT} unitName={editT.sectionTitle || ""} courseId={courseId || ""} onClose={closeEdit} onSaved={() => { emitNotificationRefresh(); say?.("修正しました"); closeEdit(); }} />;
   if (build) return <div className="lms-legacy"><TestBuilder mode={build.mode} initialScope={build.scope || null} initialTest={build.test || null} duplicate={!!build.duplicate} back={closeSub} onSaved={reload} /></div>;
   if (taking) return <div className="lms-legacy"><TestTaking key={testIdOf(taking)} test={taking} preview back={() => { setTaking(null); }} onDone={async () => true} go={() => setTaking(null)} /></div>;
   if (results) return <Results test={results} courses={st.courses} fixedCourse={courseId} canGrade={admin || mine.size > 0} onBack={closeSub} say={say} />;
@@ -334,7 +334,7 @@ export default function StaffTests({ role, go, say }) {
       <button type="button" className="kbtn" aria-label={`${t.title} の操作`} aria-expanded={menu === testIdOf(t)} onClick={() => setMenu(m => (m === testIdOf(t) ? "" : testIdOf(t)))}>…</button>
       {menu === testIdOf(t) && (
         <div className="kmenu" role="menu">
-          <button type="button" onClick={() => { setMenu(""); setEditT(t); }}>直す</button>
+          <button type="button" onClick={() => { setMenu(""); setEditT(t); }}>修正</button>
           <button type="button" onClick={() => { setMenu(""); setBuild({ mode: "manual", test: t, duplicate: true }); }}>複製</button>
           <button type="button" onClick={() => { setMenu(""); setAssign(t); }}>コースと単元</button>
           {admin && <button type="button" onClick={() => { setMenu(""); setCatOf(t); }}>分類</button>}
@@ -354,7 +354,7 @@ export default function StaffTests({ role, go, say }) {
         <td><b>{t.title}</b>{t.common && <> <Chip tone="mk">共通</Chip></>}<small className="sm2">{testQuestionsOf(t).length}問</small></td>
         <td className="num tat">{t.dueDate ? md(t.dueDate) : "—"}{t.limitMinutes ? <small className="sm2">目安 {t.limitMinutes}分</small> : null}</td>
         <td>{statusCell(t)}</td><td className="num">{tookCell(s)}</td><td className="num">{avgCell(s)}</td>
-        <td><span className="row st-nw"><Btn kind="ghost sm" onClick={() => setResults(t)}>結果</Btn><Btn kind="ghost sm" onClick={() => setEditT(t)}>直す</Btn>{!t.common && <Btn kind="ghost sm" onClick={() => toCommon(t)}>全コース共通にする</Btn>}</span></td>
+        <td><span className="row st-nw"><Btn kind="ghost sm" onClick={() => setResults(t)}>結果</Btn><Btn kind="ghost sm" onClick={() => setEditT(t)}>修正</Btn>{!t.common && <Btn kind="ghost sm" onClick={() => toCommon(t)}>全コース共通にする</Btn>}</span></td>
       </tr>
     );
     return (

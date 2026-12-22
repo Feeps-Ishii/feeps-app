@@ -124,7 +124,7 @@ function ReplaceModal({ courseId, id, onClose, onDone }) {
     <Modal title="Word から取り込み直す" width={480} onClose={() => !busy && onClose()} footer={<><Btn kind="ghost" disabled={!!busy} onClick={onClose}>やめる</Btn><Btn disabled={!!busy} onClick={run}>取り込み直す</Btn></>}>
       <label className="field">問題の Word（必須）<input type="file" accept=".docx" disabled={!!busy} onChange={e => setProb(e.target.files?.[0] || null)} /></label>
       <label className="field">解答の Word<input type="file" accept=".docx" disabled={!!busy} onChange={e => setAns(e.target.files?.[0] || null)} /></label>
-      <Chip tone="warn">直した中身は新しい取り込みで置き換わる</Chip>
+      <Chip tone="warn">修正した中身は新しい取り込みで置き換わる</Chip>
       {busy && <Chip tone="mk">{busy}</Chip>}
       {err && <div className="lms-err" role="alert">{err}</div>}
     </Modal>
@@ -169,7 +169,7 @@ export function Editor({ courseId, id, onBack, say }) {
     <div className="st">
       <Style />
       <div className="head"><div><div className="eyebrow">練習問題</div><h1 className="h1">{set.title || "題名なし"}</h1></div>
-        <span className="r"><Btn kind="ghost sm" onClick={back}>← 一覧</Btn><Btn kind="ghost sm" onClick={() => setReplacing(true)}>Word から取り込み直す</Btn><Btn kind="ghost sm" onClick={() => setPreview(p => !p)}>{preview ? "直す画面へ" : "受講生の見え方"}</Btn>{courseId !== "common" && meta?.status === "published" && <Btn kind="ghost sm" disabled={!!busy} onClick={hide}>公開をやめる</Btn>}<Btn kind="ghost sm" onClick={() => setConf({ title: "この練習問題を消す", ok: "消す", note: "受講生の「できた」も見えなくなる", run: remove })}>消す</Btn><Btn kind="ghost sm" disabled={!!busy || !dirty} onClick={() => save(false)}>保存</Btn>{courseId !== "common" && <Btn kind="sm" disabled={!!busy} onClick={() => save(true)}>{meta?.status === "published" ? "公開し直す" : "公開する"}</Btn>}</span>
+        <span className="r"><Btn kind="ghost sm" onClick={back}>← 一覧</Btn><Btn kind="ghost sm" onClick={() => setReplacing(true)}>Word から取り込み直す</Btn><Btn kind="ghost sm" onClick={() => setPreview(p => !p)}>{preview ? "修正画面へ" : "受講生の見え方"}</Btn>{courseId !== "common" && meta?.status === "published" && <Btn kind="ghost sm" disabled={!!busy} onClick={hide}>公開をやめる</Btn>}<Btn kind="ghost sm" onClick={() => setConf({ title: "この練習問題を消す", ok: "消す", note: "受講生の「できた」も見えなくなる", run: remove })}>消す</Btn><Btn kind="ghost sm" disabled={!!busy || !dirty} onClick={() => save(false)}>保存</Btn>{courseId !== "common" && <Btn kind="sm" disabled={!!busy} onClick={() => save(true)}>{meta?.status === "published" ? "公開し直す" : "公開する"}</Btn>}</span>
       </div>
       <div className="row"><Chip tone={tone}>{label}</Chip>{meta?.hasDraftChanges && <Chip tone="warn">公開中のものと違う下書き</Chip>}{dirty && <Chip tone="warn">保存していない変更</Chip>}{set.source?.problem && <Chip>元 {set.source.problem}{set.source.answer ? ` ・ ${set.source.answer}` : ""}</Chip>}</div>
       {err && <div className="lms-err" role="alert">{err}</div>}

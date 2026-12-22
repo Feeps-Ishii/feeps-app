@@ -167,7 +167,7 @@ function ItemEditor({ courseId, course, initial, say, onSaved }) {
       const clean = Object.fromEntries(Object.entries(items).map(([k, l]) => [k, arr(l).filter(x => x.t.trim()).map(x => ({ id: x.id, t: x.t.trim() }))]));
       const r = await apiPut("/checksheet/items", { courseId, items: clean, expectedUpdatedAt: initial.updatedAt || "" });
       onSaved({ units: arr(r.units), updatedAt: r.updatedAt || "" }); say?.("項目を保存しました");
-    } catch (e) { setErr(e?.status === 409 || e?.code === "stale_update" ? "ほかの人が先に直しました。読み直してください" : errText(e, "保存できませんでした")); }
+    } catch (e) { setErr(e?.status === 409 || e?.code === "stale_update" ? "ほかの人が先に修正しました。読み直してください" : errText(e, "保存できませんでした")); }
     finally { setBusy(false); }
   };
   const template = () => saveXlsx("チェックシート_ひな形", "項目", [["単元", "項目"], ...allUnits.flatMap(u => (arr(items[u.id]).length ? items[u.id].map(x => [u.title, x.t]) : [[u.title, ""]]))]);

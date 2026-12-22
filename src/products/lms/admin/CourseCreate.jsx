@@ -13,7 +13,7 @@ import { ShelfPicker, markUnitsUsed } from "./unitShelf.jsx";
    Excel はモックのひな形（public/templates/training-template.xlsx）。計画書と文は AI が読むだけで、作るのは確かめたあと。
    できあがりは下書き。受講生は名簿の窓（アカウントを作る決まりは今のまま）へ渡す */
 
-const SOURCES = [["blank", "白紙から"], ["excel", "ひな形 Excel"], ["doc", "研修計画書"], ["text", "文で伝える"], ["copy", "前のコースを写す"]];
+const SOURCES = [["blank", "白紙から"], ["excel", "ひな形 Excel"], ["doc", "研修計画書"], ["text", "文で伝える"], ["copy", "前のコースをコピー"]];
 const WEEK = { "月〜金": [1, 2, 3, 4, 5], "月〜土": [1, 2, 3, 4, 5, 6], 毎日: [0, 1, 2, 3, 4, 5, 6] };
 const EMPTY = { name: "", companyIds: [], companyName: "", startDate: "", endDate: "", week: "月〜金", clockIn: "09:00", clockOut: "18:00", noHolidays: true, offDays: [], instructorIds: [], managerIds: [], units: [], trainees: [], later: [] };
 const utc = iso => Date.parse(`${iso}T00:00:00Z`);
@@ -129,7 +129,7 @@ export default function CourseCreate({ companies: companies0, courses, initial, 
       if (src === "excel") { if (!file) throw new Error("Excel を選んでください"); fill(await readExcel(file)); return; }
       if (src === "copy") {
         const c = courses.find(x => x.courseId === from);
-        if (!c) throw new Error("写すコースを選んでください");
+        if (!c) throw new Error("コピー元のコースを選んでください");
         fill({ name: `${c.name} のコピー`, companyIds: courseCos(c), instructorIds: take.ins ? arr(c.instructorIds) : [], clockIn: c.standardClockIn || "09:00" });
         return;
       }
@@ -211,9 +211,9 @@ export default function CourseCreate({ companies: companies0, courses, initial, 
         {src === "text" && <><label className="field">決まっていること<textarea rows={4} maxLength={6000} value={text} placeholder="例：2027/4/1〜6/30、月〜金 9時〜18時。講師は山口さん" onChange={e => setText(e.target.value)} /></label><Chip tone="mk">AI が読み取る ・ 次で確かめる</Chip></>}
         {src === "copy" && (
           <>
-            <label className="field">写すコース<select className="in" value={from} onChange={e => setFrom(e.target.value)}>{courses.map(c => <option key={c.courseId} value={c.courseId}>{c.name}</option>)}</select></label>
-            <div className="field">写すもの<span className="row">{[["cur", "カリキュラム"], ["tests", "テスト"], ["rf", "日報の項目"], ["fx", "使う機能"], ["ins", "講師"]].map(([k, t]) => <label key={k} className="st-ck"><input type="checkbox" checked={take[k]} onChange={e => setTake(x => ({ ...x, [k]: e.target.checked }))} />{t}</label>)}</span></div>
-            <Chip>受講生・日報・結果は写さない</Chip>
+            <label className="field">コピー元のコース<select className="in" value={from} onChange={e => setFrom(e.target.value)}>{courses.map(c => <option key={c.courseId} value={c.courseId}>{c.name}</option>)}</select></label>
+            <div className="field">コピーするもの<span className="row">{[["cur", "カリキュラム"], ["tests", "テスト"], ["rf", "日報の項目"], ["fx", "使う機能"], ["ins", "講師"]].map(([k, t]) => <label key={k} className="st-ck"><input type="checkbox" checked={take[k]} onChange={e => setTake(x => ({ ...x, [k]: e.target.checked }))} />{t}</label>)}</span></div>
+            <Chip>受講生・日報・結果はコピーしない</Chip>
           </>
         )}
         {err && <div className="lms-err" role="alert">{err}</div>}

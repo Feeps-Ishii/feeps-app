@@ -41,7 +41,7 @@ function Mfa({ role, email }) {
   const on = status === "enabled";
   return (
     <div className="li"><span>二要素認証</span>
-      {role === "trainee" && !on ? <Chip>使っていません</Chip> : <span className="row">{on && <Chip tone="ok">使っています</Chip>}<Btn kind="ghost sm" onClick={() => setOpen(true)}>{on ? "直す" : "設定する"}</Btn></span>}
+      {role === "trainee" && !on ? <Chip>使っていません</Chip> : <span className="row">{on && <Chip tone="ok">使っています</Chip>}<Btn kind="ghost sm" onClick={() => setOpen(true)}>{on ? "修正" : "設定する"}</Btn></span>}
       {open && <Modal title="二要素認証" width={560} onClose={() => setOpen(false)} footer={<Btn kind="ghost" onClick={() => setOpen(false)}>閉じる</Btn>}><div className="lms-legacy"><MfaSettingsCard email={email} /></div></Modal>}
     </div>
   );
@@ -81,7 +81,7 @@ export default function Profile({ role, label, initialTab = "info", say }) {
           {tab === "pw" ? <Password say={say} /> : (
             <>
               <div className="g2e"><label className="field">お名前<input type="text" maxLength={40} disabled={locked} value={name} onChange={e => setName(e.target.value)} /></label><label className="field">メールアドレス<input type="text" disabled value={p.email || p.username || ""} /></label></div>
-              {locked && <div className="row"><Chip>名前を直すときは講師へ</Chip></div>}
+              {locked && <div className="row"><Chip>名前の修正は講師へ</Chip></div>}
               <div className="list">
                 <div className="li"><span>ロール</span><Chip tone="mk">{label}</Chip></div>
                 {st.co && <div className="li"><span>企業</span><span>{st.co}</span></div>}

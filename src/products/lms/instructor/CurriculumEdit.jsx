@@ -14,7 +14,7 @@ import { UnitKinds, markUnitsUsed, useShelf } from "../admin/unitShelf.jsx";
 
 /* カリキュラムの編集（モック curS の編集）：その場で単元名・目標・日の内容を直し、共通の教材をドラッグか「＋」で付ける。
    「確定する」で受講生に反映（テスト・練習問題のつなぎ替えもそのときに送る）。データの形・保存先は /courses/{id}/curriculum のまま。
-   内容・事前準備・演習・資料・日付は「詳しく直す」の窓（モックに画面はないが、受講生の画面が使うので残す） */
+   内容・事前準備・演習・資料・日付は「詳しく修正」の窓（モックに画面はないが、受講生の画面が使うので残す） */
 
 const EX_TYPES = [["hands_on", "実技"], ["individual", "個人演習"], ["team", "チーム演習"], ["submission", "提出課題"]];
 const lines = t => String(t || "").split("\n").map(v => v.trim()).filter(Boolean);
@@ -398,7 +398,7 @@ export default function CurriculumEdit({ course, go, keys, onClose, say }) {
                 <div className="cu-h ed">
                   <span className="cu-n num">{si + 1}</span>
                   <span className="cu-t"><input type="text" className="in cu-in" aria-label={`単元 ${si + 1} の名前`} value={s.title || ""} onChange={e => setSec(si, { title: e.target.value })} /><small className="num">{rangeLabel(s, days)} ・ {days.length} 日</small></span>
-                  <span className="row"><Btn kind="ghost sm" onClick={() => setDetail(s.id)}>詳しく直す</Btn><Btn kind="ghost sm" onClick={() => askUnit(si, s, days)}>この単元を外す</Btn></span>
+                  <span className="row"><Btn kind="ghost sm" onClick={() => setDetail(s.id)}>詳しく修正</Btn><Btn kind="ghost sm" onClick={() => askUnit(si, s, days)}>この単元を外す</Btn></span>
                 </div>
                 <div className="cu-b">
                   <div className="cu-top">
@@ -436,7 +436,7 @@ export default function CurriculumEdit({ course, go, keys, onClose, say }) {
         <Shelf lib={lib} onDrag={setDragging} onAddUnit={addShelfUnit} hasTitle={t => sections.some(s => s.title === t)} />
       </div>
 
-      {editT && <TestEditModal test={normalizeTest(editT)} unitName={editT.lessonTitle || editT.sectionTitle || ""} courseId={courseId} onClose={() => setEditT(null)} onSaved={() => { setEditT(null); say?.("テストを直しました"); apiGet(`/tests?courseId=${encodeURIComponent(courseId)}`).then(l => setTests(cur => { const fresh = new Map(arr(l).map(t => [testIdOf(t), t])); return cur.map(t => { const f = fresh.get(testIdOf(t)); return f ? { ...f, ...Object.fromEntries(TEST_SCOPE_KEYS.map(k => [k, t[k] || ""])), courseIds: testCourseIdList(t), _gone: t._gone } : t; }); })).catch(() => {}); }} />}
+      {editT && <TestEditModal test={normalizeTest(editT)} unitName={editT.lessonTitle || editT.sectionTitle || ""} courseId={courseId} onClose={() => setEditT(null)} onSaved={() => { setEditT(null); say?.("テストを修正しました"); apiGet(`/tests?courseId=${encodeURIComponent(courseId)}`).then(l => setTests(cur => { const fresh = new Map(arr(l).map(t => [testIdOf(t), t])); return cur.map(t => { const f = fresh.get(testIdOf(t)); return f ? { ...f, ...Object.fromEntries(TEST_SCOPE_KEYS.map(k => [k, t[k] || ""])), courseIds: testCourseIdList(t), _gone: t._gone } : t; }); })).catch(() => {}); }} />}
 
       {pick && (
         <Modal title={`${pick.label} に足す`} width={520} onClose={() => setPick(null)} footer={<Btn kind="ghost" onClick={() => setPick(null)}>閉じる</Btn>}>
@@ -452,7 +452,7 @@ export default function CurriculumEdit({ course, go, keys, onClose, say }) {
       )}
 
       {dS && (
-        <Modal title={`詳しく直す ・ ${dS.title || `単元 ${detailI + 1}`}`} width={780} onClose={() => setDetail(null)} footer={<Btn onClick={() => setDetail(null)}>閉じる</Btn>}>
+        <Modal title={`詳しく修正 ・ ${dS.title || `単元 ${detailI + 1}`}`} width={780} onClose={() => setDetail(null)} footer={<Btn onClick={() => setDetail(null)}>閉じる</Btn>}>
           <div className="ce">
             <div className="ce-g3"><label className="field">単元名<input type="text" value={dS.title || ""} onChange={e => setSec(detailI, { title: e.target.value })} /></label><label className="field">開始日<input type="date" value={dS.startDate || ""} onChange={e => setSec(detailI, { startDate: e.target.value })} /></label><label className="field">終了日<input type="date" value={dS.endDate || ""} onChange={e => setSec(detailI, { endDate: e.target.value })} /></label></div>
             <label className="field">説明<input type="text" value={dS.description || ""} onChange={e => setSec(detailI, { description: e.target.value })} /></label>

@@ -36,7 +36,7 @@ function Today({ a, say }) {
   const base = { in: inT, out: outT, status, reason };
   const punch = async (patch, msg) => { if (await a.save(today, { ...base, ...patch })) say(msg); };
   const record = () => punch({ in: inT || (off ? "" : nowHM()) }, "記録しました");
-  const saveFix = async () => { if (await a.save(today, { ...base, in: fix.in, out: fix.out, correctionReason: fix.why })) { setFix(null); say("時刻を直しました"); } };
+  const saveFix = async () => { if (await a.save(today, { ...base, in: fix.in, out: fix.out, correctionReason: fix.why })) { setFix(null); say("時刻を修正しました"); } };
 
   return (
     <section className="card pad ta-today c-att">
@@ -78,7 +78,7 @@ function Today({ a, say }) {
       )}
       {a.err && <div className="lms-err" role="alert">{a.err}</div>}
       <div className="row">
-        {!off && <Btn kind="ghost sm" disabled={!ok} onClick={() => setFix(f => (f ? null : { in: inT, out: outT, why: "" }))}>{fix ? "やめる" : "時刻を直す"}</Btn>}
+        {!off && <Btn kind="ghost sm" disabled={!ok} onClick={() => setFix(f => (f ? null : { in: inT, out: outT, why: "" }))}>{fix ? "やめる" : "時刻を修正"}</Btn>}
         <span style={{ marginLeft: "auto" }} />
         {changed && <Btn kind="sm" disabled={!ok || a.saving} onClick={record}>この内容で記録する</Btn>}
       </div>
@@ -88,8 +88,8 @@ function Today({ a, say }) {
             <Field id="lms-att-in" label="出勤" type="time" value={fix.in} onChange={e => setFix(f => ({ ...f, in: e.target.value }))} />
             <Field id="lms-att-out" label="退勤" type="time" value={fix.out} onChange={e => setFix(f => ({ ...f, out: e.target.value }))} />
           </div>
-          <Field id="lms-att-why" label="直した理由" type="text" placeholder="例）出勤を押し忘れたため" value={fix.why} onChange={e => setFix(f => ({ ...f, why: e.target.value }))} />
-          <span className="row" style={{ justifyContent: "flex-end" }}><Btn kind="sm" disabled={a.saving} onClick={saveFix}>時刻を直す</Btn></span>
+          <Field id="lms-att-why" label="修正の理由" type="text" placeholder="例）出勤を押し忘れたため" value={fix.why} onChange={e => setFix(f => ({ ...f, why: e.target.value }))} />
+          <span className="row" style={{ justifyContent: "flex-end" }}><Btn kind="sm" disabled={a.saving} onClick={saveFix}>時刻を修正</Btn></span>
         </div>
       )}
     </section>
@@ -103,7 +103,7 @@ function DayModal({ a, date, onClose, say }) {
   const save = async () => { if (await a.save(date, v)) { say("記録しました"); onClose(); } };
   return (
     <Modal title={`${p.m}/${p.d}（${weekday(p.m, p.d, p.y)}）の勤怠`} onClose={onClose}
-      footer={<><Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={a.saving} onClick={save}>{a.saving ? "保存中" : row ? "この内容で直す" : "この内容で記録する"}</Btn></>}>
+      footer={<><Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={a.saving} onClick={save}>{a.saving ? "保存中" : row ? "この内容で修正" : "この内容で記録する"}</Btn></>}>
       <div className="dr-f"><span className="dr-fl">状態</span>
         <span className="seg ta-seg">{ATT_STATES.map(x => <button key={x} type="button" aria-pressed={v.status === x} onClick={() => setV(c => ({ ...c, status: x }))}>{x}</button>)}</span>
       </div>
@@ -116,7 +116,7 @@ function DayModal({ a, date, onClose, say }) {
       {(needsReason(v.status) || v.status === "休暇") && (
         <label className="dr-f" htmlFor="lms-day-reason"><span className="dr-fl">理由{needsReason(v.status) && <Chip tone="bad">必須</Chip>}</span><textarea id="lms-day-reason" rows={2} value={v.reason} onChange={e => setV(c => ({ ...c, reason: e.target.value }))} /></label>
       )}
-      {row && <Field id="lms-day-why" label="直した理由" type="text" value={v.correctionReason} onChange={e => setV(c => ({ ...c, correctionReason: e.target.value }))} />}
+      {row && <Field id="lms-day-why" label="修正の理由" type="text" value={v.correctionReason} onChange={e => setV(c => ({ ...c, correctionReason: e.target.value }))} />}
       {a.err && <div className="lms-err" role="alert">{a.err}</div>}
     </Modal>
   );

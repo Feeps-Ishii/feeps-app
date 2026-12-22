@@ -36,7 +36,7 @@ function QuickAnn({ courseId, n, onSent, say }) {
       <textarea className="annb" aria-label="本文" value={v.body} placeholder="本文" onChange={e => f("body", e.target.value)} />
       {err && <div className="lms-err" role="alert">{err}</div>}
       <span className="row st-end"><Btn onClick={open}>確かめて出す</Btn></span>
-      {check && <Modal title="確かめて出す" width={500} onClose={() => setCheck(false)} footer={<><Btn kind="ghost" onClick={() => setCheck(false)}>直す</Btn><Btn disabled={busy} onClick={send}>{busy ? "出しています" : "出す"}</Btn></>}><dl className="kv"><div><dt>宛先</dt><dd>受講生 {n} 人{v.client ? "・企業担当者" : ""}</dd></div><div><dt>件名</dt><dd>{v.title}{v.imp ? "（重要）" : ""}</dd></div><div><dt>本文</dt><dd className="st-pre">{v.body}</dd></div></dl></Modal>}
+      {check && <Modal title="確かめて出す" width={500} onClose={() => setCheck(false)} footer={<><Btn kind="ghost" onClick={() => setCheck(false)}>修正</Btn><Btn disabled={busy} onClick={send}>{busy ? "出しています" : "出す"}</Btn></>}><dl className="kv"><div><dt>宛先</dt><dd>受講生 {n} 人{v.client ? "・企業担当者" : ""}</dd></div><div><dt>件名</dt><dd>{v.title}{v.imp ? "（重要）" : ""}</dd></div><div><dt>本文</dt><dd className="st-pre">{v.body}</dd></div></dl></Modal>}
     </div>
   );
 }

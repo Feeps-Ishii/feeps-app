@@ -96,7 +96,7 @@ function StaffView({ initial, people, stats, courseId, course, say }) {
       setSave("ok"); setErr("");
     } catch (e) {
       setSave("err");
-      setErr(e?.code === "stale_update" || /stale|ほかの人/.test(errText(e, "")) ? "ほかの人が先に直しました。読み直してください" : errText(e, "保存できませんでした"));
+      setErr(e?.code === "stale_update" || /stale|ほかの人/.test(errText(e, "")) ? "ほかの人が先に修正しました。読み直してください" : errText(e, "保存できませんでした"));
     }
   }, [courseId]);
   useEffect(() => () => { flush(); }, [flush]);

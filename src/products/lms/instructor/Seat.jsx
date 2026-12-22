@@ -382,7 +382,7 @@ function SeatingBoard({ data, courseId, setData, say }) {
           <span className="r">
             {rounds.length > 0 && <span className="seg" aria-label="回">{rounds.map(r => <button key={r.roundId} type="button" aria-pressed={r.roundId === roundId} onClick={() => pickRound(r.roundId)}>{r.title}</button>)}</span>}
             <Btn kind="ghost sm" disabled={!!busy} onClick={() => newRound(false)}>＋ 新しい回</Btn>
-            {round?.status === "confirmed" && <Btn kind="ghost sm" disabled={!!busy} onClick={() => newRound(false, true)}>この並びを写して第{rounds.length + 1}回へ</Btn>}
+            {round?.status === "confirmed" && <Btn kind="ghost sm" disabled={!!busy} onClick={() => newRound(false, true)}>この並びをコピーして第{rounds.length + 1}回へ</Btn>}
             <Btn kind="ghost sm" onClick={async () => { if (edit && dirty.layout) await saveLayout(); setEdit(v => !v); setSel(null); }}>{edit ? "編集を終える" : "レイアウトを編集"}</Btn>
             <Btn kind="ghost sm" disabled={!history.length} onClick={undo}>戻す</Btn>
             <Btn kind="ghost sm" onClick={() => window.print()}>PDF で出力</Btn>

@@ -81,7 +81,7 @@ function Review({ reviews, stale }) {
           {good.length > 0 && <div className="dv-gd"><span className="eyebrow">良いところ</span>{good.map((n, i) => <span key={i}><i aria-hidden="true">✓</i>{n.text}</span>)}</div>}
           {fix.length > 0 && (
             <div className="dv-fx">
-              <span className="eyebrow">直すところ</span>
+              <span className="eyebrow">修正するところ</span>
               {fix.map((n, i) => (
                 <div key={i}>
                   <span className="dv-f">{n.file && <b className="dv-mono">{n.file}</b>}{n.line ? <em className="num">{n.line} 行目</em> : null}<Chip>{NOTE[n.kind] || "指摘"}{n.reqId ? ` ${n.reqId}` : ""}</Chip></span>

@@ -22,11 +22,11 @@ function FixModal({ row, date, courseId, onClose, onSaved, say }) {
   const save = async () => {
     if (!String(v.in).trim() && !noClock(v.status)) { setErr("出勤時刻を入力してください"); return; }
     if (needsReason(v.status) && !v.reason.trim()) { setErr("理由を入力してください"); return; }
-    if (!v.fix.trim()) { setErr("直す理由を入力してください"); return; }
+    if (!v.fix.trim()) { setErr("修正の理由を入力してください"); return; }
     setBusy(true); setErr("");
     try {
       await apiPut(`/attendance/${encodeURIComponent(row.id)}`, { date, courseId, clockIn: v.in, clockOut: v.out, status: v.status, reason: v.reason, note: v.reason, correctionReason: v.fix, ...(r?.breakPeriods ? { breakPeriods: r.breakPeriods } : {}) });
-      say?.(`${row.name} さんの勤怠を直しました`);
+      say?.(`${row.name} さんの勤怠を修正しました`);
       onSaved();
     } catch (e) { setErr(errText(e, "保存できませんでした")); } finally { setBusy(false); }
   };
@@ -39,7 +39,7 @@ function FixModal({ row, date, courseId, onClose, onSaved, say }) {
       </div>
       <label className="field">状態<select className="in" value={v.status} onChange={e => f("status", e.target.value)}>{ATT_STATES.map(s => <option key={s}>{s}</option>)}</select></label>
       <label className="field">理由<input type="text" value={v.reason} onChange={e => f("reason", e.target.value)} /></label>
-      <label className="field">直す理由<input type="text" value={v.fix} onChange={e => f("fix", e.target.value)} /></label>
+      <label className="field">修正の理由<input type="text" value={v.fix} onChange={e => f("fix", e.target.value)} /></label>
       {err && <div className="lms-err" role="alert">{err}</div>}
     </Modal>
   );
@@ -150,7 +150,7 @@ export default function StaffAttendance({ role, say }) {
       {st.state === "error" ? <Card><div className="empty"><b>勤怠を確認できません</b><Btn kind="ghost sm" onClick={load}>再読み込み</Btn></div></Card> : (
         <>
           <ListTool tabs={[["all", "すべて", rows.length], ...(ro ? [["pin", "担当", cnt(r => pins.has(r.id)), "ok"]] : []), ["none", "未打刻", cnt(r => r.k === "none"), "bad"], ["issue", "遅刻・欠勤", cnt(r => isIssue(r.k)), "warn"], ["noout", "退勤まだ", cnt(r => r.noOut)]]} tab={tab} onTab={setTab} q={q} onQ={setQ} placeholder="名前で探す" sorts={[["status", "状態順（未打刻が上）"], ["name", "名前順"], ["in", "出勤の時刻順"]]} sort={sort} onSort={setSort} />
-          {tab === "none" && none.length > 0 && <div className="missbar"><b>未打刻 {none.length} 人</b><span>{none.map(r => r.name).join("・")}</span><Btn kind="ghost sm" onClick={() => { copyText(none.map(r => r.name).join("、")); say?.("名前を写しました"); }}>名前を写す</Btn></div>}
+          {tab === "none" && none.length > 0 && <div className="missbar"><b>未打刻 {none.length} 人</b><span>{none.map(r => r.name).join("・")}</span><Btn kind="ghost sm" onClick={() => { copyText(none.map(r => r.name).join("、")); say?.("名前をコピーしました"); }}>名前をコピー</Btn></div>}
           {st.state === "loading" || roster === undefined ? <div className="soon card">読み込み中</div> : (
             <Card className=""><div className="scroll"><table className="tbl"><thead><tr><th>受講生</th><th>出勤</th><th>退勤</th><th>状態</th><th>理由</th>{!ro && <th />}</tr></thead><tbody>
               {list.map(r => {
@@ -162,7 +162,7 @@ export default function StaffAttendance({ role, say }) {
                     <td className="num">{r.noOut ? <Chip>まだ</Chip> : r.att?.clockOut || "—"}</td>
                     <td><Chip tone={c}>{t}</Chip></td>
                     <td>{r.att?.reason || r.att?.note || ""}</td>
-                    {!ro && <td><Btn kind="ghost sm" onClick={() => setFix(r.id)}>直す</Btn></td>}
+                    {!ro && <td><Btn kind="ghost sm" onClick={() => setFix(r.id)}>修正</Btn></td>}
                   </tr>
                 );
               })}

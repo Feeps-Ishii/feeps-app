@@ -96,7 +96,7 @@ function Board({ courseId, course, initial, openSetup, say }) {
   };
   const good = arr(rev?.notes).filter(n => n.kind === "good"), fix = arr(rev?.notes).filter(n => n.kind !== "good");
   const whereOf = n => [n.file, n.line ? `${n.line} 行` : ""].filter(Boolean).join(" ");
-  const copyAi = () => setRev(r => ({ ...r, teacherComment: [good.length ? `良いところ\n${good.map(n => `・${n.text}`).join("\n")}` : "", fix.length ? `直すとよいところ\n${fix.map(n => `・${whereOf(n) ? `${whereOf(n)}：` : ""}${n.text}`).join("\n")}` : ""].filter(Boolean).join("\n\n") }));
+  const copyAi = () => setRev(r => ({ ...r, teacherComment: [good.length ? `良いところ\n${good.map(n => `・${n.text}`).join("\n")}` : "", fix.length ? `修正するとよいところ\n${fix.map(n => `・${whereOf(n) ? `${whereOf(n)}：` : ""}${n.text}`).join("\n")}` : ""].filter(Boolean).join("\n\n") }));
   const newest = row ? batchesOf(row)[0] : "";
   const shown = row && newest ? row.files.filter(f => f.name.startsWith(`${newest}/`)).map(f => ({ ...f, name: f.name.slice(newest.length + 1) })) : [];
   const revKind = row ? kindOf(row) : "";
@@ -150,9 +150,9 @@ function Board({ courseId, course, initial, openSetup, say }) {
                         <div className="dv-ai">
                           {rev.summary && <span>{rev.summary}</span>}
                           {good.length > 0 && <><b className="ok">良いところ</b><ul>{good.map((n, i) => <li key={i}>{n.text}</li>)}</ul></>}
-                          {fix.length > 0 && <><b className="ng">直すとよいところ</b><ul>{fix.map((n, i) => <li key={i}>{whereOf(n) && <span className="mono">{whereOf(n)}</span>}{n.text}</li>)}</ul></>}
+                          {fix.length > 0 && <><b className="ng">修正するとよいところ</b><ul>{fix.map((n, i) => <li key={i}>{whereOf(n) && <span className="mono">{whereOf(n)}</span>}{n.text}</li>)}</ul></>}
                         </div>
-                        <span className="row st-end"><Btn kind="ghost sm" onClick={copyAi}>講師のレビューに写す</Btn></span>
+                        <span className="row st-end"><Btn kind="ghost sm" onClick={copyAi}>講師のレビューにコピー</Btn></span>
                       </Card>
                       <Card className="pad st-g">
                         <div className="head"><h3 className="h3">講師のレビュー</h3><span className="r">{revKind === "pub" ? <Chip tone="ok">送った</Chip> : revKind === "redo" ? <Chip tone="warn">出し直しを頼んだ</Chip> : <Chip>まだ送っていない</Chip>}</span></div>

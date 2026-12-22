@@ -43,7 +43,7 @@ export function TaskModal({ t, task, onClose, say }) {
   const save = async () => {
     if (!v.title.trim()) { setErr("タスクの名前を入れてください"); return; }
     setBusy(true); setErr("");
-    try { await t.save(task?.id, v); say?.(task ? "タスクを直しました" : "タスクを足しました"); onClose(); }
+    try { await t.save(task?.id, v); say?.(task ? "タスクを修正しました" : "タスクを足しました"); onClose(); }
     catch (e) { setErr(errText(e, "保存できませんでした")); setBusy(false); }
   };
   const del = async () => {
@@ -51,7 +51,7 @@ export function TaskModal({ t, task, onClose, say }) {
     try { await t.remove(task.id); say?.("タスクを消しました"); onClose(); } catch (e) { setErr(errText(e, "消せませんでした")); setBusy(false); }
   };
   return (
-    <Modal title={task ? "タスクを直す" : "タスクを足す"} width={480} onClose={onClose} footer={<>{task && <Btn kind="ghost" disabled={busy} onClick={del}>消す</Btn>}<Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={busy} onClick={save}>決める</Btn></>}>
+    <Modal title={task ? "タスクを修正" : "タスクを足す"} width={480} onClose={onClose} footer={<>{task && <Btn kind="ghost" disabled={busy} onClick={del}>消す</Btn>}<Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={busy} onClick={save}>決める</Btn></>}>
       <label className="field">名前<input type="text" autoFocus value={v.title} onChange={e => f("title", e.target.value)} /></label>
       <label className="field">メモ<textarea rows={2} value={v.note} onChange={e => f("note", e.target.value)} /></label>
       <div className="st-fg">
@@ -79,7 +79,7 @@ export function TaskList({ t, list, today, say }) {
             <span className="tkb"><span className="row" style={{ gap: 6 }}><Chip tone={k.importance === "高" ? "bad" : k.importance === "中" ? "warn" : ""}>{k.importance}</Chip><b>{k.title}</b></span>{k.note && <small>{k.note}</small>}</span>
             <span className="tkd num">{k.due ? <>{md(k.due)}（{wd(k.due)}）{!k.done && (n < 0 ? <b className="late"> ・ {-n} 日過ぎ</b> : n === 0 ? <b className="tk-soon"> ・ 今日まで</b> : n <= 3 ? <b className="tk-soon"> ・ あと {n} 日</b> : ` ・ あと ${n} 日`)}</> : "期限なし"}</span>
             <span className="tkw">{who && <><span className="face sm">{who.slice(0, 1)}</span><small>{who}</small></>}</span>
-            <Btn kind="ghost sm" onClick={() => setEdit(k)}>直す</Btn>
+            <Btn kind="ghost sm" onClick={() => setEdit(k)}>修正</Btn>
           </div>
         );
       })}

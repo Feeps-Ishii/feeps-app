@@ -86,7 +86,7 @@ export default function StaffAnn({ role, say }) {
       <div className="head"><div>{sc.course && <div className="eyebrow eb-c">{sc.course.name}</div>}<h1 className="h1">お知らせ</h1></div></div>
       <div className="g2">
         <Card className="pad hc-c">
-          <div className="head"><h2 className="h2">{v.announcementId ? "お知らせを直す" : ro ? "自社の受講生へ出す" : "お知らせを出す"}</h2>{v.announcementId && <span className="r"><Btn kind="ghost sm" onClick={() => setV(EMPTY)}>直すのをやめる</Btn><Btn kind="ghost sm" onClick={() => setDel(list.find(a => a.announcementId === v.announcementId))}>消す</Btn></span>}</div>
+          <div className="head"><h2 className="h2">{v.announcementId ? "お知らせを修正" : ro ? "自社の受講生へ出す" : "お知らせを出す"}</h2>{v.announcementId && <span className="r"><Btn kind="ghost sm" onClick={() => setV(EMPTY)}>修正をやめる</Btn><Btn kind="ghost sm" onClick={() => setDel(list.find(a => a.announcementId === v.announcementId))}>消す</Btn></span>}</div>
           {ro ? <div className="row"><Chip tone="mk">宛先：{to}</Chip></div> : (
             <div className="field">宛先<span className="row"><label className="st-ck"><input type="checkbox" checked={v.toTrainee} onChange={e => f("toTrainee", e.target.checked)} />受講生{n != null ? ` ${n}` : ""}</label><label className="st-ck"><input type="checkbox" checked={v.toClient} onChange={e => f("toClient", e.target.checked)} />企業担当者</label></span></div>
           )}
@@ -116,7 +116,7 @@ export default function StaffAnn({ role, say }) {
                     <small>{a.authorName || ""}</small>
                     {a.targetCount != null && <span className="row ann-rd"><span className="bar10"><i style={{ "--w": `${a.targetCount ? Math.round(a.readCount / a.targetCount * 100) : 0}%` }} /></span><small className="num">既読 {a.readCount}/{a.targetCount}</small></span>}
                   </span>
-                  {own && !ro && <span className="row st-nw">{a.targetCount != null && a.readCount < a.targetCount && <Btn kind="ghost sm" onClick={() => showUnread(a)}>まだの人</Btn>}<Btn kind="ghost sm" onClick={() => setV({ ...EMPTY, announcementId: a.announcementId, title: a.title || "", body: a.body || "", important: a.importance === "important", toTrainee: a.audience !== "client", toClient: a.audience === "client" })}>直す</Btn></span>}
+                  {own && !ro && <span className="row st-nw">{a.targetCount != null && a.readCount < a.targetCount && <Btn kind="ghost sm" onClick={() => showUnread(a)}>まだの人</Btn>}<Btn kind="ghost sm" onClick={() => setV({ ...EMPTY, announcementId: a.announcementId, title: a.title || "", body: a.body || "", important: a.importance === "important", toTrainee: a.audience !== "client", toClient: a.audience === "client" })}>修正</Btn></span>}
                 </div>
               );
             })}
@@ -125,7 +125,7 @@ export default function StaffAnn({ role, say }) {
         </Card>
       </div>
       {check && (
-        <Modal title="確かめて出す" width={500} onClose={() => setCheck(false)} footer={<><Btn kind="ghost" onClick={() => setCheck(false)}>直す</Btn><Btn disabled={!!busy} onClick={send}>{busy === "send" ? "出しています" : v.when === "at" ? "予約する" : "出す"}</Btn></>}>
+        <Modal title="確かめて出す" width={500} onClose={() => setCheck(false)} footer={<><Btn kind="ghost" onClick={() => setCheck(false)}>修正</Btn><Btn disabled={!!busy} onClick={send}>{busy === "send" ? "出しています" : v.when === "at" ? "予約する" : "出す"}</Btn></>}>
           <dl className="kv"><div><dt>宛先</dt><dd>{to}</dd></div><div><dt>件名</dt><dd>{v.title}{v.important ? "（重要）" : ""}</dd></div><div><dt>本文</dt><dd className="st-pre">{v.body}</dd></div></dl>
         </Modal>
       )}

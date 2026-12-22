@@ -224,7 +224,7 @@ export default function StaffReports({ role, go, say }) {
           <ListTool tabs={[["all", "すべて", rows.length], ...(ro ? [["pin", "担当", rows.filter(r => pins.has(r.id)).length, "ok"], ["unread", "未読", rows.filter(r => r.unread).length, "warn"]] : []), ["none", "未提出", cnt("none"), "bad"], ...(ro ? [["sub", "提出済み", rows.length - cnt("none"), "ok"]] : [["wait", "コメントなし", cnt("wait")], ["done", "コメントあり", cnt("done"), "ok"]])]}
             tab={tab} onTab={setTab} q={q} onQ={setQ} placeholder="名前で探す" sorts={[["status", "状態順（未提出が上）"], ["name", "名前順"], ["time", "提出の時刻順"]]} sort={sort} onSort={setSort} />
           {tab === "none" && missing.length > 0 && !ro && (
-            <div className="missbar"><b>未提出 {missing.length} 人</b><span>{missing.map(r => r.name).join("・")}</span><Btn kind="ghost sm" onClick={() => { copyText(missing.map(r => r.name).join("、")); say?.("名前を写しました"); }}>名前を写す</Btn><Btn kind="sm" onClick={() => setRemind(missing)}>リマインドを送る</Btn></div>
+            <div className="missbar"><b>未提出 {missing.length} 人</b><span>{missing.map(r => r.name).join("・")}</span><Btn kind="ghost sm" onClick={() => { copyText(missing.map(r => r.name).join("、")); say?.("名前をコピーしました"); }}>名前をコピー</Btn><Btn kind="sm" onClick={() => setRemind(missing)}>リマインドを送る</Btn></div>
           )}
           {st.state === "loading" || roster === undefined ? <div className="soon card">読み込み中</div> : (
             <div className="card pick rlist">

@@ -110,7 +110,7 @@ function Edit({ co, onClose, onDone }) {
   const f = (k, x) => setV(s => ({ ...s, [k]: x }));
   const run = async fn => { setBusy(true); setErr(""); try { await fn(); onDone(); } catch (e) { setErr(errText(e, "うまくいきませんでした")); setBusy(false); } };
   return (
-    <Modal title="企業を直す" width={460} onClose={onClose} footer={<>{!del ? <Btn kind="ghost" onClick={() => setDel(true)}>消す</Btn> : <Btn disabled={busy} onClick={() => run(() => apiDelete(`/companies/${co.companyId}`))}>本当に消す</Btn>}<Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={busy || !v.name.trim()} onClick={() => run(() => apiPut(`/companies/${co.companyId}`, { name: v.name.trim(), domain: v.domain.trim(), memo: v.memo.trim() }))}>決める</Btn></>}>
+    <Modal title="企業を修正" width={460} onClose={onClose} footer={<>{!del ? <Btn kind="ghost" onClick={() => setDel(true)}>消す</Btn> : <Btn disabled={busy} onClick={() => run(() => apiDelete(`/companies/${co.companyId}`))}>本当に消す</Btn>}<Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={busy || !v.name.trim()} onClick={() => run(() => apiPut(`/companies/${co.companyId}`, { name: v.name.trim(), domain: v.domain.trim(), memo: v.memo.trim() }))}>決める</Btn></>}>
       <label className="field">企業の名前<input type="text" autoFocus value={v.name} onChange={e => f("name", e.target.value)} /></label>
       <label className="field">メールの @<input type="text" value={v.domain} placeholder="aoba-shoji.co.jp" onChange={e => f("domain", e.target.value)} /></label>
       <label className="field">メモ<textarea rows={2} value={v.memo} onChange={e => f("memo", e.target.value)} /></label>

@@ -44,10 +44,10 @@ function Relayout({ course, courses, onClose, onDone }) {
     } catch (e) { setErr(errText(e, "保存できませんでした")); setBusy(false); }
   };
   return (
-    <Modal title={copy ? "別のコースに写す" : "日程を並べ直す"} width={480} onClose={onClose} footer={<><Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={busy || !dest} onClick={run}>{busy ? "保存しています" : copy ? "写す" : "並べ直す"}</Btn></>}>
-      {copy && (others.length ? <label className="field">写す先<select className="in" value={to} onChange={e => setTo(e.target.value)}>{others.map(c => <option key={c.courseId} value={c.courseId}>{c.name}</option>)}</select></label> : <Chip>写せるコースなし</Chip>)}
+    <Modal title={copy ? "別のコースにコピー" : "日程を並べ直す"} width={480} onClose={onClose} footer={<><Btn kind="ghost" onClick={onClose}>やめる</Btn><Btn disabled={busy || !dest} onClick={run}>{busy ? "保存しています" : copy ? "コピー" : "並べ直す"}</Btn></>}>
+      {copy && (others.length ? <label className="field">コピー先<select className="in" value={to} onChange={e => setTo(e.target.value)}>{others.map(c => <option key={c.courseId} value={c.courseId}>{c.name}</option>)}</select></label> : <Chip>コピーできるコースなし</Chip>)}
       <label className="field">始まりの日<input type="date" value={start} onChange={e => setStart(e.target.value)} /></label>
-      <div className="row"><Chip tone="warn">{copy ? "写す先のカリキュラムは置き換わる" : "単元と日の日程が変わる"}</Chip><Chip>平日で数える ・ 祝日は見ない</Chip></div>
+      <div className="row"><Chip tone="warn">{copy ? "コピー先のカリキュラムは置き換わる" : "単元と日の日程が変わる"}</Chip><Chip>平日で数える ・ 祝日は見ない</Chip></div>
       {err && <div className="lms-err" role="alert">{err}</div>}
     </Modal>
   );
@@ -121,7 +121,7 @@ export default function InstructorCurriculum({ role, go, say }) {
   return (
     <div className="st">
       <div className="head"><div><div className="eyebrow eb-c">{sc.course.name}</div><h1 className="h1">カリキュラム</h1></div>
-        <span className="r">{st.sections.length > 0 && <Btn kind="ghost sm" onClick={() => setOpen(allOpen ? {} : Object.fromEntries(st.sections.map(s => [s.id, true])))}>{allOpen ? "すべて閉じる" : "すべて開く"}</Btn>}{st.sections.length > 0 && <Btn kind="ghost sm" onClick={() => setLay("copy")}>別のコースに写す</Btn>}<Btn kind="sm" onClick={() => setEdit(true)}>✎ 編集する</Btn></span>
+        <span className="r">{st.sections.length > 0 && <Btn kind="ghost sm" onClick={() => setOpen(allOpen ? {} : Object.fromEntries(st.sections.map(s => [s.id, true])))}>{allOpen ? "すべて閉じる" : "すべて開く"}</Btn>}{st.sections.length > 0 && <Btn kind="ghost sm" onClick={() => setLay("copy")}>別のコースにコピー</Btn>}<Btn kind="sm" onClick={() => setEdit(true)}>✎ 編集する</Btn></span>
       </div>
       {err && <div className="lms-err" role="alert">{err}</div>}
       {st.tests === null && <div className="lms-err" role="alert">テストを確認できません</div>}
@@ -182,7 +182,7 @@ export default function InstructorCurriculum({ role, go, say }) {
         })}
         {!st.sections.length && <Card className="pad"><Chip>単元なし</Chip></Card>}
       </div>
-      {lay && <Relayout course={sc.course} courses={lay === "copy" ? arr(sc.courses) : []} onClose={() => setLay("")} onDone={(plan, dest) => { setLay(""); say?.(lay === "copy" ? `${dest.name} に写しました` : "日程を並べ直しました"); setKey(k => k + 1); }} />}
+      {lay && <Relayout course={sc.course} courses={lay === "copy" ? arr(sc.courses) : []} onClose={() => setLay("")} onDone={(plan, dest) => { setLay(""); say?.(lay === "copy" ? `${dest.name} にコピーしました` : "日程を並べ直しました"); setKey(k => k + 1); }} />}
     </div>
   );
 }

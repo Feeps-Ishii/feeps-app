@@ -50,7 +50,7 @@ function Thread({ report, onSend, say }) {
 function DayModal({ r, row, say, onClose }) {
   const rep = row.rep, p = parts(row.d), goals = rep?.goalItems || [];
   return (
-    <Modal title={`${p.md}（${weekday(p.m, p.d, p.y)}）の日報`} width={640} onClose={onClose} footer={<><Btn kind="ghost" onClick={onClose}>閉じる</Btn><Btn onClick={() => { onClose(); r.goDate(row.d); window.scrollTo?.(0, 0); }}>{rep ? "この日を直す" : "この日を書く"}</Btn></>}>
+    <Modal title={`${p.md}（${weekday(p.m, p.d, p.y)}）の日報`} width={640} onClose={onClose} footer={<><Btn kind="ghost" onClick={onClose}>閉じる</Btn><Btn onClick={() => { onClose(); r.goDate(row.d); window.scrollTo?.(0, 0); }}>{rep ? "この日を修正" : "この日を書く"}</Btn></>}>
       <div className="row">{rep ? <Chip tone="ok">提出済み</Chip> : <Chip tone="warn">まだ</Chip>}</div>
       {rep && (
         <>
@@ -163,7 +163,7 @@ export default function TraineeReport({ say }) {
         : r.conflict ? "別の研修と日程が重複"
           : r.days.state === "ready" && !r.isDay ? "研修のない日" : "";
   const saveText = r.autoSave.state === "saving" ? "保存中" : r.autoSave.state === "error" ? "自動保存に失敗" : r.autoSave.at ? `自動保存 ${hm(r.autoSave.at)}` : "";
-  const submit = async () => { if (await r.submit()) say(done ? "直して提出しました" : "提出しました"); };
+  const submit = async () => { if (await r.submit()) say(done ? "修正して提出しました" : "提出しました"); };
 
   return (
     <div className="th dr">
@@ -234,7 +234,7 @@ export default function TraineeReport({ say }) {
       <div className={`dr-bar${done && !dirty ? " done" : ""}`} role="status">
         <span className="dr-st"><i aria-hidden="true" /><span><b>{dirty ? "変更を未提出" : done ? "提出済み" : "未提出"}</b><small>{saveText || (report?.updatedAt ? `提出 ${stamp(report.updatedAt)}` : "")}</small></span></span>
         <span className="dr-sum">{draft.goalItems.length > 0 && <>小目標 <b className="num">{goalsDone} / {draft.goalItems.length}</b><span aria-hidden="true">・</span></>}振り返り <b className="num">{filled} / {r.fields.length}</b></span>
-        <Btn kind={done ? "ghost" : ""} disabled={!canEdit} onClick={submit}>{r.saving ? "提出中" : done ? "直して提出する" : "提出する"}</Btn>
+        <Btn kind={done ? "ghost" : ""} disabled={!canEdit} onClick={submit}>{r.saving ? "提出中" : done ? "修正して提出する" : "提出する"}</Btn>
       </div>
     </div>
   );

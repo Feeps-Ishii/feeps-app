@@ -65,7 +65,7 @@ export function TestEditModal({ test, unitName = "", courseId = "", onClose, onS
   };
 
   return (
-    <Modal title="テストを直す" width={640} onClose={onClose} footer={<><Btn kind="ghost" disabled={busy} onClick={onClose}>やめる</Btn><Btn disabled={busy} onClick={save}>{busy ? "保存しています" : "この内容にする"}</Btn></>}>
+    <Modal title="テストを修正" width={640} onClose={onClose} footer={<><Btn kind="ghost" disabled={busy} onClick={onClose}>やめる</Btn><Btn disabled={busy} onClick={save}>{busy ? "保存しています" : "この内容にする"}</Btn></>}>
       {err && <div className="lms-err" role="alert">{err}</div>}
       <label className="field">テストの名前<input type="text" maxLength={120} value={v.title} onChange={e => set({ title: e.target.value })} /></label>
       <div className="rowsx"><div><span>単元</span><b>{unitName || "コース全体"}</b></div><div><span>問題</span><b>{qs.length} 問</b></div></div>
@@ -76,7 +76,7 @@ export function TestEditModal({ test, unitName = "", courseId = "", onClose, onS
         <div className="tqe">
           {qs.map((q, i) => (openQ === i
             ? <QEdit key={i} q={q} i={i} onChange={n => setQs(l => l.map((x, y) => (y === i ? n : x)))} onDelete={() => { setQs(l => l.filter((_, y) => y !== i)); setOpenQ(-1); }} onClose={() => setOpenQ(-1)} />
-            : <div key={i}><span className="qn">{i + 1}</span><span>{q.q || "（問題なし）"}</span>{q.type === "choice" ? <Chip tone="ok">正解 {"ABCD"[q.c] || q.c + 1}</Chip> : <Chip tone="mk">{v.ai ? "解答例 ・ AI" : "解答例"}</Chip>}<Btn kind="ghost sm" onClick={() => setOpenQ(i)}>直す</Btn></div>))}
+            : <div key={i}><span className="qn">{i + 1}</span><span>{q.q || "（問題なし）"}</span>{q.type === "choice" ? <Chip tone="ok">正解 {"ABCD"[q.c] || q.c + 1}</Chip> : <Chip tone="mk">{v.ai ? "解答例 ・ AI" : "解答例"}</Chip>}<Btn kind="ghost sm" onClick={() => setOpenQ(i)}>修正</Btn></div>))}
         </div>
         {swap
           ? <div className="st-g"><div className="g2e"><DropBox label="問題の Word・Excel" file={swap.prob} disabled={swap.busy} onFile={f => setSwap(s => ({ ...s, prob: f }))} /><DropBox label="解答の Word・Excel" file={swap.ans} disabled={swap.busy} onFile={f => setSwap(s => ({ ...s, ans: f }))} /></div><span className="row st-end"><Btn kind="ghost sm" disabled={swap.busy} onClick={() => setSwap(null)}>やめる</Btn><Btn kind="sm" disabled={swap.busy} onClick={read}>{swap.busy ? "読み取っています" : "読み取る"}</Btn></span></div>

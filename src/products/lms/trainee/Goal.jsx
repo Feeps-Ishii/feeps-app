@@ -84,7 +84,7 @@ export default function TraineeGoal({ go, tasks }) {
   const taskRow = (g, t) => (
     <div key={t.id} className="gl-tr">
       <Check on={!!done[t.id]} onChange={() => toggle(t.id)}>{t.t}</Check>
-      {(g.custom || isOwnTask(t)) && <span className="gl-ed"><button type="button" onClick={() => setDlg({ kind: "task", gid: g.id, tid: t.id, title: t.t || "" })}>直す</button><button type="button" onClick={() => delTask(g.id, t.id)}>消す</button></span>}
+      {(g.custom || isOwnTask(t)) && <span className="gl-ed"><button type="button" onClick={() => setDlg({ kind: "task", gid: g.id, tid: t.id, title: t.t || "" })}>修正</button><button type="button" onClick={() => delTask(g.id, t.id)}>消す</button></span>}
     </div>
   );
   const head = (g, no, n) => (
@@ -158,7 +158,7 @@ export default function TraineeGoal({ go, tasks }) {
                 <input type="text" value={nt[g.id] || ""} placeholder="小目標を足す" aria-label={`${g.title} に小目標を足す`} onChange={e => setNt(m => ({ ...m, [g.id]: e.target.value }))} onKeyDown={e => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addTask(g.id); }} />
                 <Btn kind="ghost sm" onClick={() => addTask(g.id)}>足す</Btn>
               </div>
-              <span className="gl-ed gl-eg"><button type="button" onClick={() => setDlg({ kind: "goal", gid: g.id, title: g.title || "", sub: g.sub || "" })}>目標を直す</button><button type="button" onClick={() => setDlg({ kind: "delGoal", gid: g.id, title: g.title })}>消す</button></span>
+              <span className="gl-ed gl-eg"><button type="button" onClick={() => setDlg({ kind: "goal", gid: g.id, title: g.title || "", sub: g.sub || "" })}>目標を修正</button><button type="button" onClick={() => setDlg({ kind: "delGoal", gid: g.id, title: g.title })}>消す</button></span>
             </Card>
           );
         })}
@@ -173,7 +173,7 @@ export default function TraineeGoal({ go, tasks }) {
       </div>
 
       {dlg && (
-        <Modal title={dlg.kind === "goal" ? "目標を直す" : dlg.kind === "task" ? "小目標を直す" : "目標を消す"} width={420} onClose={() => setDlg(null)} footer={<><Btn kind="ghost" onClick={() => setDlg(null)}>やめる</Btn><Btn onClick={confirm}>{dlg.kind === "delGoal" ? "消す" : "決める"}</Btn></>}>
+        <Modal title={dlg.kind === "goal" ? "目標を修正" : dlg.kind === "task" ? "小目標を修正" : "目標を消す"} width={420} onClose={() => setDlg(null)} footer={<><Btn kind="ghost" onClick={() => setDlg(null)}>やめる</Btn><Btn onClick={confirm}>{dlg.kind === "delGoal" ? "消す" : "決める"}</Btn></>}>
           {dlg.kind === "delGoal" ? <b>{dlg.title}</b> : (
             <>
               <input type="text" value={dlg.title} autoFocus aria-label="名前" onChange={e => setDlg(d => ({ ...d, title: e.target.value }))} />

@@ -35,7 +35,7 @@ function Steps({ grant, course, stages }) {
 
 // そろえる書類（モック GD）。状態は申請・書類・企業の情報・受講者・勤怠から出す
 const GD = [
-  { t: "訓練計画の元データ（計画届に写す）", who: "Feeps", kind: "out", form: "plan", due: "plan" },
+  { t: "訓練計画の元データ（計画届に転記）", who: "Feeps", kind: "out", form: "plan", due: "plan" },
   { t: "計画届の提出", who: "お客様", kind: "sub", stage: "plan", due: "plan" },
   { t: "企業の情報", who: "お客様", kind: "co", due: "研修の終わりまで" },
   { t: "受講者の情報（被保険者番号・雇用形態）", who: "お客様", kind: "pp", due: "研修の終わりまで" },
@@ -278,7 +278,7 @@ function InputTab({ grant, isAdmin, onNotify, say }) {
         <input ref={ctRef} type="file" className="lms-sr" aria-label="雇用契約書を選ぶ" onChange={onContract} />
         {tr.error ? <div className="empty"><b>受講者を確認できません</b><Btn kind="ghost sm" onClick={tr.reload}>再読み込み</Btn></div> : (
           <div className="scroll"><table className="tbl"><thead><tr><th>受講者</th><th>雇用保険の被保険者番号</th><th>雇用形態</th><th>研修中の賃金</th><th>雇用契約書</th><th>対象</th><th>チェック</th><th /></tr></thead><tbody>
-            {people.map(t => <tr key={t.userId} className={!t.employmentInsuranceNumber ? "xlw" : ""}><td><b>{t.name}</b></td><td className="num">{t.employmentInsuranceNumber || "—"}</td><td>{employmentTypeLabel(t.employmentType) || "—"}</td><td>{t.trainingWagePaid === false ? "払わない" : "払う"}</td><td>{contractOf(t) ? <Chip tone="ok">あり</Chip> : isAdmin ? <Chip tone="warn">まだ</Chip> : <Btn kind="ghost sm" disabled={ctBusy} onClick={() => { setCtFor(t); ctRef.current?.click(); }}>アップロード</Btn>}</td><td>{t.grantEligible ? <Chip tone="ok">対象</Chip> : <Chip>未確定</Chip>}</td><td>{check(t)}</td><td><Btn kind="ghost sm" onClick={() => setEdit(t)}>直す</Btn></td></tr>)}
+            {people.map(t => <tr key={t.userId} className={!t.employmentInsuranceNumber ? "xlw" : ""}><td><b>{t.name}</b></td><td className="num">{t.employmentInsuranceNumber || "—"}</td><td>{employmentTypeLabel(t.employmentType) || "—"}</td><td>{t.trainingWagePaid === false ? "払わない" : "払う"}</td><td>{contractOf(t) ? <Chip tone="ok">あり</Chip> : isAdmin ? <Chip tone="warn">まだ</Chip> : <Btn kind="ghost sm" disabled={ctBusy} onClick={() => { setCtFor(t); ctRef.current?.click(); }}>アップロード</Btn>}</td><td>{t.grantEligible ? <Chip tone="ok">対象</Chip> : <Chip>未確定</Chip>}</td><td>{check(t)}</td><td><Btn kind="ghost sm" onClick={() => setEdit(t)}>修正</Btn></td></tr>)}
             {!people.length && <tr><td colSpan={8}><Chip>なし</Chip></td></tr>}
           </tbody></table></div>
         )}

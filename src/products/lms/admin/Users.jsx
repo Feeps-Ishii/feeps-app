@@ -135,7 +135,7 @@ function EditUser({ u, companies, courses, isSuper, onClose, onDone, say }) {
   const f = (k, x) => setV(s => ({ ...s, [k]: x }));
   const run = async fn => { setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(errText(e, "うまくいきませんでした")); } finally { setBusy(false); } };
   return (
-    <Modal title={`${u.name || "名前未設定"} を直す`} width={480} onClose={onClose} footer={<>{!del ? <Btn kind="ghost" disabled={busy} onClick={() => setDel(true)}>消す</Btn> : <Btn disabled={busy} onClick={() => run(async () => { await apiDelete(`/admin/users/${u.userId}`); say?.("消しました"); onDone(); })}>本当に消す</Btn>}<Btn kind="ghost" onClick={onClose}>閉じる</Btn><Btn disabled={busy} onClick={() => run(async () => { await apiPut(`/admin/users/${u.userId}`, { name: v.name.trim(), ...(v.email.trim() && v.email.trim().toLowerCase() !== String(u.email || "").toLowerCase() ? { email: v.email.trim() } : {}), company: v.company, role: v.role }); say?.("直しました"); onDone(); })}>保存</Btn></>}>
+    <Modal title={`${u.name || "名前未設定"} を修正`} width={480} onClose={onClose} footer={<>{!del ? <Btn kind="ghost" disabled={busy} onClick={() => setDel(true)}>消す</Btn> : <Btn disabled={busy} onClick={() => run(async () => { await apiDelete(`/admin/users/${u.userId}`); say?.("消しました"); onDone(); })}>本当に消す</Btn>}<Btn kind="ghost" onClick={onClose}>閉じる</Btn><Btn disabled={busy} onClick={() => run(async () => { await apiPut(`/admin/users/${u.userId}`, { name: v.name.trim(), ...(v.email.trim() && v.email.trim().toLowerCase() !== String(u.email || "").toLowerCase() ? { email: v.email.trim() } : {}), company: v.company, role: v.role }); say?.("修正しました"); onDone(); })}>保存</Btn></>}>
       <label className="field">名前<input type="text" value={v.name} onChange={e => f("name", e.target.value)} /></label>
       <label className="field">メールアドレス（ログインに使う）<input type="email" value={v.email} onChange={e => f("email", e.target.value)} /></label>
       <div className="st-fg">
@@ -215,7 +215,7 @@ export default function AdminUsers({ say }) {
             <td>{coName[u.company] || "—"}</td>
             <td>{(() => { const l = courseOf(u); return l === null ? <Chip>確認できません</Chip> : l.length ? l.map(c => c.name).join(" ・ ") : "—"; })()}</td>
             <td>{u.lastSeenAt ? <span className="num">{md(u.lastSeenAt)}</span> : <Chip>まだ</Chip>}</td>
-            <td><Btn kind="ghost sm" onClick={() => setEdit(u.userId)}>直す</Btn></td>
+            <td><Btn kind="ghost sm" onClick={() => setEdit(u.userId)}>修正</Btn></td>
           </tr>
         ))}
         {!list.length && <tr><td colSpan={8}><Chip>該当なし</Chip></td></tr>}

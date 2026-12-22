@@ -80,7 +80,7 @@ function Manage({ c, i, companies, users, go, say, onBack, onCopy, reload, initi
           <Btn kind="ghost sm" onClick={onBack}>コース一覧へ</Btn>
           <Btn kind="ghost sm" className="btn ghost sm cm-dots" aria-label="ほかの操作" aria-expanded={menu} onClick={() => setMenu(m => !m)}>⋯</Btn>
           {menu && <div className="cm-menu" role="menu">
-            <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(); }}>写して新しいコースを作る</button>
+            <button type="button" role="menuitem" onClick={() => { setMenu(false); onCopy(); }}>コピーして新しいコースを作る</button>
             <button type="button" role="menuitem" className="del" onClick={() => { setMenu(false); setDel(true); }}>コースを消す</button>
           </div>}
         </div>
@@ -199,14 +199,14 @@ export default function AdminCourses({ go, say }) {
   const sc = st.courses.find(c => c.courseId === sel);
   return (
     <div className="st">
-      <div className="head"><div><div className="eyebrow">{st.courses.length} コース</div><h1 className="h1">コース一覧</h1></div><span className="r"><Btn kind="ghost sm" disabled={!sc} onClick={() => { setCopyFrom(sc.courseId); setCreating(true); setSel(""); }}>{sc ? `「${sc.name}」を写して作る` : "写して作る"}</Btn><Btn kind="sm" onClick={() => { setCopyFrom(""); setCreating(true); }}>コースを作る</Btn></span></div>
+      <div className="head"><div><div className="eyebrow">{st.courses.length} コース</div><h1 className="h1">コース一覧</h1></div><span className="r"><Btn kind="ghost sm" disabled={!sc} onClick={() => { setCopyFrom(sc.courseId); setCreating(true); setSel(""); }}>{sc ? `「${sc.name}」をコピーして作る` : "コピーして作る"}</Btn><Btn kind="sm" onClick={() => { setCopyFrom(""); setCreating(true); }}>コースを作る</Btn></span></div>
       <ListTool tabs={[["all", "今のコース", rows.filter(r => r.s !== "終わった").length], ...kinds.map(k => [k, k, rows.filter(r => r.s === k).length])]} tab={tab} onTab={setTab} q={q} onQ={setQ} placeholder="コース・企業で探す" sorts={[["issue", "気になるところの多い順"], ["start", "始まりの早い順"], ["ppl", "受講生の多い順"], ["name", "名前順"]]} sort={sort} onSort={setSort} />
-      <Card className=""><div className="scroll"><table className="tbl"><thead><tr><th><span className="lms-sr">写すコースを選ぶ</span></th><th>コース</th><th>期間</th><th>受講生</th><th>講師</th><th>コース担当者</th><th>状態</th></tr></thead><tbody>
+      <Card className=""><div className="scroll"><table className="tbl"><thead><tr><th><span className="lms-sr">コピー元のコースを選ぶ</span></th><th>コース</th><th>期間</th><th>受講生</th><th>講師</th><th>コース担当者</th><th>状態</th></tr></thead><tbody>
         {list.map(({ c, i, s }) => {
           const dd = s === "研修中" ? dayOf(c, today) : null, n = issues(c), on = sel === c.courseId, over = s === "終わった";
           return (
             <tr key={c.courseId} className={`crow${over ? " stopped" : ""}${on ? " pinr" : ""}`} onClick={e => { if (!e.target.closest("button, a, input, select, label")) pick(c); }}>
-              <td><button type="button" className={`pinc${on ? " on" : ""}`} aria-pressed={on} aria-label={`${c.name} を写すコースに選ぶ`} onClick={() => setSel(on ? "" : c.courseId)}>{on ? "✓" : ""}</button></td>
+              <td><button type="button" className={`pinc${on ? " on" : ""}`} aria-pressed={on} aria-label={`${c.name} をコピー元に選ぶ`} onClick={() => setSel(on ? "" : c.courseId)}>{on ? "✓" : ""}</button></td>
               <td><span className="ua-n"><span className="co-av cc-av" style={{ "--cc": COL[i % COL.length] }}>{c.name.slice(0, 1)}</span><span><b className="adcn">{c.name}</b>{n > 0 && !over && <span className={`act-al${arr(c.instructorIds).length ? " warn" : ""} sm`}> !<b>{n}</b></span>}<small className="adsm">{cosLabel(courseCos(c), companies)}</small></span></span></td>
               <td><span className="num">{c.startDate ? `${md(c.startDate)}〜${md(c.endDate)}` : "未定"}</span>{dd && <span className="adpg"><span className="bar10"><i style={{ "--w": `${Math.round(dd[0] / dd[1] * 100)}%` }} /></span><small className="num">{dd[0]} / {dd[1]} 日</small></span>}</td>
               <td>{c.traineeCount ? <span className="num">{c.traineeCount} 人</span> : over ? "—" : c.traineeCount == null ? <Chip tone="bad">確認できません</Chip> : <Btn kind="ghost sm" onClick={() => pick(c, true)}>名簿で登録</Btn>}</td>

@@ -119,7 +119,7 @@ function AclModal({ node, isRoot, sid, place, groups, names, onGroups, onClose, 
         {people === null && <Chip tone="warn">ユーザーを確認できません</Chip>}
         <div className="acl-s">{cand.map(c => <button key={c.k} type="button" className="chip qk" onClick={() => add(c)}>{c.t === "g" ? "G " : ""}{c.n}</button>)}{people !== undefined && !cand.length && <Chip>見つかりません</Chip>}</div>
       </>}
-      <div className="row"><Chip>管理者はいつでも見られる</Chip><Chip>親より広くはできない</Chip>{noStaff && <Chip tone="warn">講師にも見えなくなります</Chip>}{cid && mode === "own" && <Btn kind="ghost sm" onClick={onGroups}>グループを直す</Btn>}</div>
+      <div className="row"><Chip>管理者はいつでも見られる</Chip><Chip>親より広くはできない</Chip>{noStaff && <Chip tone="warn">講師にも見えなくなります</Chip>}{cid && mode === "own" && <Btn kind="ghost sm" onClick={onGroups}>グループを修正</Btn>}</div>
       {err && <div className="lms-err" role="alert">{err}</div>}
     </Modal>
   );

@@ -79,7 +79,7 @@ export default function AdminSann({ say }) {
           </tbody></table></div></Card>
         </>
       )}
-      {check && <Modal title="確かめて出す" width={500} onClose={() => setCheck(false)} footer={<><Btn kind="ghost" onClick={() => setCheck(false)}>直す</Btn><Btn disabled={busy} onClick={send}>{busy ? "出しています" : "出す"}</Btn></>}><dl className="kv"><div><dt>宛先</dt><dd>{picked.map(x => x[1]).join("・")}{v.courseId ? ` ・ ${courseName(v.courseId)}` : ""}</dd></div><div><dt>種類</dt><dd>{v.kind}</dd></div><div><dt>件名</dt><dd>{v.title}</dd></div><div><dt>本文</dt><dd className="st-pre">{v.body}</dd></div></dl></Modal>}
+      {check && <Modal title="確かめて出す" width={500} onClose={() => setCheck(false)} footer={<><Btn kind="ghost" onClick={() => setCheck(false)}>修正</Btn><Btn disabled={busy} onClick={send}>{busy ? "出しています" : "出す"}</Btn></>}><dl className="kv"><div><dt>宛先</dt><dd>{picked.map(x => x[1]).join("・")}{v.courseId ? ` ・ ${courseName(v.courseId)}` : ""}</dd></div><div><dt>種類</dt><dd>{v.kind}</dd></div><div><dt>件名</dt><dd>{v.title}</dd></div><div><dt>本文</dt><dd className="st-pre">{v.body}</dd></div></dl></Modal>}
       {del && <Modal title="お知らせを削除" width={420} onClose={() => setDel(null)} footer={<><Btn kind="ghost" onClick={() => setDel(null)}>やめる</Btn><Btn onClick={() => remove(del)}>削除</Btn></>}><b>{del.title}</b></Modal>}
     </div>
   );
