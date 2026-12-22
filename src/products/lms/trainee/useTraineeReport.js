@@ -9,13 +9,14 @@ import { getActiveCourseId, getTrainingTargetContext, setActiveCourseId } from "
    書きかけは自動で仮保存（講師には見えない）し、「提出」で日報になる。空の日は前の日の「明日の目標」を入れておく。
    研修日・項目・既存の日報を確認できないときは、上書きしないよう入力を止める */
 
-const FIXED = new Set(DEFAULT_REPORT_FIELDS.map(f => f.id));
+// morningGoal（今日の大きな目標）は項目の一覧に無いが上の欄。入れないと customFields に入って画面に出なかった（2026-12-22）
+const FIXED = new Set([...DEFAULT_REPORT_FIELDS.map(f => f.id), "morningGoal"]);
 export const fieldValue = (d, id) => (FIXED.has(id) ? d?.[id] || "" : d?.customFields?.[id] || "");
 const blank = () => ({ morningGoal: "", goalItems: [], learned: "", question: "", nextday: "", reflection: "", blockers: "", tomorrowGoal: "", customFields: {} });
 const toDraft = r => ({
-  morningGoal: r?.morningGoal || "", goalItems: Array.isArray(r?.goalItems) ? r.goalItems.map(g => ({ id: g.id, text: g.text || "", done: !!g.done })) : [],
+  morningGoal: r?.morningGoal || r?.customFields?.morningGoal || "", goalItems: Array.isArray(r?.goalItems) ? r.goalItems.map(g => ({ id: g.id, text: g.text || "", done: !!g.done })) : [],
   learned: r?.learned || "", question: r?.question || "", nextday: r?.nextday || "", reflection: r?.reflection || "",
-  blockers: r?.blockers || "", tomorrowGoal: r?.tomorrowGoal || "", customFields: { ...(r?.customFields || {}) },
+  blockers: r?.blockers || "", tomorrowGoal: r?.tomorrowGoal || "", customFields: Object.fromEntries(Object.entries(r?.customFields || {}).filter(([k]) => k !== "morningGoal")),
 });
 const ROLE_NAME = { instructor: "講師", admin: "管理者", client: "企業" };
 
